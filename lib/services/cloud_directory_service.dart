@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
+import '../models/news_item.dart';
 import '../models/service_item.dart';
 
 /// Lightweight representation of a signed-in user for UI and tests.
@@ -31,12 +32,17 @@ class CloudUser {
 abstract class CloudDirectoryBackend {
   Stream<List<ServiceItem>> watchServices();
   Future<List<ServiceItem>> fetchServices();
+  Stream<List<NewsItem>> watchNews();
+  Stream<AppDisplaySettings?> watchAppSettings();
   Stream<CloudUser?> get authStateChanges;
   CloudUser? get currentUser;
   Future<CloudUser?> signInWithGoogle();
   Future<void> signOut();
   Future<void> saveService(ServiceItem item);
   Future<void> deleteService(String id);
+  Future<void> saveNewsItem(NewsItem item);
+  Future<void> deleteNewsItem(String id);
+  Future<void> saveAppSettings(AppDisplaySettings settings);
 }
 
 class CloudOperationException implements Exception {
@@ -62,13 +68,22 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
     _firestore.settings = const Settings(persistenceEnabled: true);
   }
 
-  static const String _collectionName = 'services';
+  static const String _servicesCollection = 'services';
+  static const String _newsCollection = 'news';
+  static const String _settingsCollection = 'settings';
+  static const String _appSettingsDoc = 'app';
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
 
   CollectionReference<Map<String, dynamic>> get _servicesRef =>
-      _firestore.collection(_collectionName);
+      _firestore.collection(_servicesCollection);
+
+  CollectionReference<Map<String, dynamic>> get _newsRef =>
+      _firestore.collection(_newsCollection);
+
+  DocumentReference<Map<String, dynamic>> get _appSettingsRef =>
+      _firestore.collection(_settingsCollection).doc(_appSettingsDoc);
 
   CloudUser? _mapUser(User? user) {
     if (user == null) return null;
@@ -78,6 +93,15 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       emailVerified: user.emailVerified,
       displayName: user.displayName ?? '',
     );
+  }
+
+  void _requireOwner() {
+    final user = currentUser;
+    if (user == null || !user.isOwner) {
+      throw const CloudOperationException(
+        'يلزم تسجيل الدخول بحساب المالك لإجراء هذا التعديل.',
+      );
+    }
   }
 
   void _logFirestoreError({
@@ -99,7 +123,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
     debugPrint('FirestoreErrorInfo: ${jsonEncode(info)}');
   }
 
-  List<ServiceItem> _mapSnapshot(QuerySnapshot<Map<String, dynamic>> snapshot) {
+  List<ServiceItem> _mapServices(QuerySnapshot<Map<String, dynamic>> snapshot) {
     final items = <ServiceItem>[];
     for (final doc in snapshot.docs) {
       final data = Map<String, dynamic>.from(doc.data());
@@ -110,9 +134,34 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
     return items;
   }
 
+  List<NewsItem> _mapNews(QuerySnapshot<Map<String, dynamic>> snapshot) {
+    final items = <NewsItem>[];
+    for (final doc in snapshot.docs) {
+      final data = Map<String, dynamic>.from(doc.data());
+      data['id'] = doc.id;
+      items.add(NewsItem.fromJson(data));
+    }
+    items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return items;
+  }
+
   @override
   Stream<List<ServiceItem>> watchServices() {
-    return _servicesRef.snapshots().map(_mapSnapshot);
+    return _servicesRef.snapshots().map(_mapServices);
+  }
+
+  @override
+  Stream<List<NewsItem>> watchNews() {
+    return _newsRef.snapshots().map(_mapNews);
+  }
+
+  @override
+  Stream<AppDisplaySettings?> watchAppSettings() {
+    return _appSettingsRef.snapshots().map((snap) {
+      final data = snap.data();
+      if (data == null) return null;
+      return AppDisplaySettings.fromJson(data);
+    });
   }
 
   @override
@@ -121,12 +170,12 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       final snap = await _servicesRef.get(
         const GetOptions(source: Source.serverAndCache),
       );
-      return _mapSnapshot(snap);
+      return _mapServices(snap);
     } on FirebaseException catch (e) {
       _logFirestoreError(
         error: e,
         operationType: 'list',
-        path: _collectionName,
+        path: _servicesCollection,
       );
       throw const CloudOperationException(
         'تعذّر تحميل أحدث البيانات من السحابة. تأكد من اتصالك بالإنترنت.',
@@ -168,8 +217,8 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
         return null;
       }
       debugPrint('FirebaseAuthException (${e.code}): ${e.message}');
-      throw const CloudOperationException(
-        'تعذّر إتمام تسجيل الدخول بحساب Google. حاول مرة أخرى.',
+      throw CloudOperationException(
+        'تعذّر إتمام تسجيل الدخول بحساب Google (${e.code}).',
       );
     } catch (e) {
       debugPrint('Google sign-in error: $e');
@@ -184,14 +233,9 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
 
   @override
   Future<void> saveService(ServiceItem item) async {
-    final user = currentUser;
-    if (user == null || !user.isOwner) {
-      throw const CloudOperationException(
-        'يلزم تسجيل الدخول بحساب المالك لإضافة أو تعديل الخدمات.',
-      );
-    }
+    _requireOwner();
     final cleanId = item.id.trim();
-    final path = '$_collectionName/$cleanId';
+    final path = '$_servicesCollection/$cleanId';
     try {
       final payload = item.copyWith(id: cleanId).toFirestoreJson();
       await _servicesRef.doc(cleanId).set(payload);
@@ -210,14 +254,9 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
 
   @override
   Future<void> deleteService(String id) async {
-    final user = currentUser;
-    if (user == null || !user.isOwner) {
-      throw const CloudOperationException(
-        'يلزم تسجيل الدخول بحساب المالك لحذف الخدمات.',
-      );
-    }
+    _requireOwner();
     final cleanId = id.trim();
-    final path = '$_collectionName/$cleanId';
+    final path = '$_servicesCollection/$cleanId';
     try {
       await _servicesRef.doc(cleanId).delete();
     } on FirebaseException catch (e) {
@@ -229,6 +268,51 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       }
       throw const CloudOperationException(
         'تعذّر حذف الخدمة من السحابة. تحقق من الإنترنت وحاول مرة أخرى.',
+      );
+    }
+  }
+
+  @override
+  Future<void> saveNewsItem(NewsItem item) async {
+    _requireOwner();
+    final cleanId = item.id.trim();
+    final path = '$_newsCollection/$cleanId';
+    try {
+      final payload = item.copyWith(id: cleanId).toFirestoreJson();
+      await _newsRef.doc(cleanId).set(payload);
+    } on FirebaseException catch (e) {
+      _logFirestoreError(error: e, operationType: 'write', path: path);
+      throw const CloudOperationException(
+        'تعذّر حفظ الخبر على السحابة. تحقق من الإنترنت وصلاحية الحساب.',
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteNewsItem(String id) async {
+    _requireOwner();
+    final cleanId = id.trim();
+    final path = '$_newsCollection/$cleanId';
+    try {
+      await _newsRef.doc(cleanId).delete();
+    } on FirebaseException catch (e) {
+      _logFirestoreError(error: e, operationType: 'delete', path: path);
+      throw const CloudOperationException(
+        'تعذّر حذف الخبر من السحابة. تحقق من الإنترنت وصلاحية الحساب.',
+      );
+    }
+  }
+
+  @override
+  Future<void> saveAppSettings(AppDisplaySettings settings) async {
+    _requireOwner();
+    final path = '$_settingsCollection/$_appSettingsDoc';
+    try {
+      await _appSettingsRef.set(settings.toFirestoreJson());
+    } on FirebaseException catch (e) {
+      _logFirestoreError(error: e, operationType: 'write', path: path);
+      throw const CloudOperationException(
+        'تعذّر حفظ إعدادات التطبيق على السحابة. تحقق من الإنترنت.',
       );
     }
   }

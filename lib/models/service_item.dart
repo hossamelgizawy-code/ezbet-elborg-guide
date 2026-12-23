@@ -436,7 +436,7 @@ class ServiceItem {
     buffer.writeln('العنوان: $area');
     if (hours.trim().isNotEmpty) buffer.writeln('المواعيد: $hours');
     if (notes.trim().isNotEmpty) buffer.writeln('ملاحظات: $notes');
-    buffer.write('— تطبيق دليل عزبة البرج');
+    buffer.write('— تطبيق دليلك');
     return buffer.toString();
   }
 

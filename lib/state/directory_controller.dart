@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
+import '../models/news_item.dart';
 import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
 
@@ -16,18 +17,24 @@ class DirectoryController extends ChangeNotifier {
   static const String _kFavsKey = 'ezbet_favs_v1';
   static const String _kCustomKey = 'ezbet_custom_items_v1';
   static const String _kSyncedKey = 'ezbet_synced_items_v1';
+  static const String _kNewsKey = 'dalilak_news_v1';
+  static const String _kSettingsKey = 'dalilak_settings_v1';
   static const String _kSheetUrlKey = 'ezbet_sheet_csv_url_v1';
   static const String _kLastSyncKey = 'ezbet_last_sync_v1';
   static const String _kDarkModeKey = 'ezbet_dark_mode_v1';
 
   final CloudDirectoryBackend? _cloudBackend;
   StreamSubscription<List<ServiceItem>>? _cloudSub;
+  StreamSubscription<List<NewsItem>>? _newsSub;
+  StreamSubscription<AppDisplaySettings?>? _settingsSub;
   StreamSubscription<CloudUser?>? _authSub;
 
   List<ServiceItem> _baseItems = const [];
   List<ServiceItem> _cloudItems = const [];
   List<ServiceItem> _syncedItems = const [];
   List<ServiceItem> _customItems = const [];
+  List<NewsItem> _newsItems = const [];
+  AppDisplaySettings _appSettings = const AppDisplaySettings();
   final Set<String> _favoriteIds = {};
 
   CloudUser? _currentUser;
@@ -56,6 +63,41 @@ class DirectoryController extends ChangeNotifier {
   bool get isDarkMode => _isDarkMode;
   CloudUser? get currentUser => _currentUser;
   bool get isAdminSignedIn => _currentUser?.isOwner ?? false;
+
+  AppDisplaySettings get appSettings => _appSettings;
+  String get appName => _appSettings.appName;
+  String get appSubtitle => _appSettings.appSubtitle;
+  bool get tickerEnabled => _appSettings.tickerEnabled;
+
+  List<NewsItem> get allNewsItems => List.unmodifiable(_newsItems);
+
+  /// Active news/offers for the bottom ticker (respects selected zone while
+  /// keeping national announcements visible everywhere).
+  List<NewsItem> get activeTickerNews {
+    final active = _newsItems.where((n) => n.active).toList();
+    if (active.isEmpty) {
+      return [
+        NewsItem(
+          id: 'default-welcome',
+          title:
+              'أهلاً بكم في تطبيق $appName — خدمات عزبة البرج ورأس البر والشيخ ضرغام',
+          body:
+              'يمكنك إضافة أو إعلان افتتاح جديد أو عرض خاص عبر التواصل مع إدارة التطبيق.',
+          type: NewsType.general,
+          zone: ServiceZone.national,
+          phone: AppConfig.adminPhone,
+          whatsapp: AppConfig.adminWhatsApp,
+          active: true,
+          createdAt: '2026-12-23T00:00:00Z',
+        ),
+      ];
+    }
+    final z = _selectedZone;
+    if (z == null) return active;
+    final filtered =
+        active.where((n) => n.zone == z || n.zone == ServiceZone.national).toList();
+    return filtered.isNotEmpty ? filtered : active;
+  }
 
   String get sheetUrl =>
       _sheetUrl.isNotEmpty ? _sheetUrl : AppConfig.officialSheetCsvUrl;
@@ -180,6 +222,8 @@ class DirectoryController extends ChangeNotifier {
 
     _customItems = _decodeList(prefs.getString(_kCustomKey));
     _syncedItems = _decodeList(prefs.getString(_kSyncedKey));
+    _newsItems = _decodeNewsList(prefs.getString(_kNewsKey));
+    _appSettings = _decodeSettings(prefs.getString(_kSettingsKey));
 
     _isLoaded = true;
     notifyListeners();
@@ -220,6 +264,31 @@ class DirectoryController extends ChangeNotifier {
         notifyListeners();
       },
     );
+
+    _newsSub?.cancel();
+    _newsSub = backend.watchNews().listen(
+      (items) {
+        _newsItems = items;
+        notifyListeners();
+        _cacheNews(items);
+      },
+      onError: (Object err) {
+        debugPrint('News stream error: $err');
+      },
+    );
+
+    _settingsSub?.cancel();
+    _settingsSub = backend.watchAppSettings().listen(
+      (settings) {
+        if (settings == null) return;
+        _appSettings = settings;
+        notifyListeners();
+        _cacheSettings(settings);
+      },
+      onError: (Object err) {
+        debugPrint('Settings stream error: $err');
+      },
+    );
   }
 
   Future<void> _cacheItems(List<ServiceItem> items) async {
@@ -235,6 +304,92 @@ class DirectoryController extends ChangeNotifier {
     }
   }
 
+  Future<void> _cacheNews(List<NewsItem> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _kNewsKey,
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _cacheSettings(AppDisplaySettings settings) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kSettingsKey, jsonEncode(settings.toJson()));
+    } catch (_) {}
+  }
+
+  List<NewsItem> _decodeNewsList(String? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(NewsItem.fromJson)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  AppDisplaySettings _decodeSettings(String? raw) {
+    if (raw == null || raw.isEmpty) return const AppDisplaySettings();
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return AppDisplaySettings.fromJson(map);
+    } catch (_) {
+      return const AppDisplaySettings();
+    }
+  }
+
+  Future<void> saveNewsItemOnline(NewsItem item) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.saveNewsItem(item);
+    final idx = _newsItems.indexWhere((e) => e.id == item.id);
+    if (idx >= 0) {
+      final updated = [..._newsItems];
+      updated[idx] = item;
+      _newsItems = updated;
+    } else {
+      _newsItems = [item, ..._newsItems];
+    }
+    notifyListeners();
+    await _cacheNews(_newsItems);
+  }
+
+  Future<void> deleteNewsItemOnline(String id) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.deleteNewsItem(id);
+    _newsItems = _newsItems.where((e) => e.id != id).toList();
+    notifyListeners();
+    await _cacheNews(_newsItems);
+  }
+
+  Future<void> saveAppSettingsOnline(AppDisplaySettings settings) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.saveAppSettings(settings);
+    _appSettings = settings;
+    notifyListeners();
+    await _cacheSettings(settings);
+  }
+
   String _formatNow() {
     final now = DateTime.now();
     return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
@@ -244,6 +399,8 @@ class DirectoryController extends ChangeNotifier {
   @override
   void dispose() {
     _cloudSub?.cancel();
+    _newsSub?.cancel();
+    _settingsSub?.cancel();
     _authSub?.cancel();
     super.dispose();
   }

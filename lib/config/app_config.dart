@@ -1,12 +1,16 @@
-/// Central configuration for the app owner ("دليل عزبة البرج").
+/// Central configuration for the app owner ("دليلك").
 class AppConfig {
-  static const String appName = 'دليل عزبة البرج';
+  static const String appName = 'دليلك';
+
+  /// Default subtitle under the app header (also editable live via Firestore).
+  static const String appSubtitle =
+      'عزبة البرج • رأس البر • الشيخ ضرغام (دمياط)';
 
   /// Owner phone number displayed in the Contact tab.
   static const String adminPhone = '01222422455';
 
   /// Owner WhatsApp number in international format without '+'.
-  static const String adminWhatsApp = '201222422455';
+  static const String adminWhatsApp = '20122422455';
 
   /// Verified Google account allowed to add / edit / delete directory entries.
   /// Enforced server-side by Cloud Firestore Security Rules (`firestore.rules`).

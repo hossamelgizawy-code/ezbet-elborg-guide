@@ -2,76 +2,23 @@
   "entities": {
     "ServiceItem": {
       "title": "Service Item",
-      "description": "A local service, emergency hotline, business, professional, or landmark in Ezbet El-Borg, Ras El-Bar, or Sheikh Dorgham.",
+      "description": "A local service, emergency hotline, business, professional, or landmark.",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier matching the Firestore document ID.",
-          "maxLength": 120
-        },
-        "name": {
-          "type": "string",
-          "description": "Display name of the service, doctor, business, or landmark.",
-          "maxLength": 150
-        },
-        "category": {
-          "type": "string",
-          "description": "Category ID (one of the 17 ServiceCategory enum values).",
-          "maxLength": 40
-        },
-        "subcategory": {
-          "type": "string",
-          "description": "Subcategory or medical/craft specialty.",
-          "maxLength": 120
-        },
-        "zone": {
-          "type": "string",
-          "description": "Town/zone scope: ezbetElBorg, rasElBar, sheikhDorgham, or national.",
-          "maxLength": 30
-        },
-        "phone": {
-          "type": "string",
-          "description": "Phone or hotline number (optional for landmarks, ferries, and schools).",
-          "maxLength": 40
-        },
-        "whatsapp": {
-          "type": "string",
-          "description": "WhatsApp number in local or international digits (optional).",
-          "maxLength": 40
-        },
-        "area": {
-          "type": "string",
-          "description": "Street, landmark, or neighborhood address.",
-          "maxLength": 240
-        },
-        "hours": {
-          "type": "string",
-          "description": "Opening hours description (optional).",
-          "maxLength": 160
-        },
-        "notes": {
-          "type": "string",
-          "description": "Additional details or directions (optional).",
-          "maxLength": 600
-        },
-        "is24h": {
-          "type": "boolean",
-          "description": "Whether the service operates 24 hours a day."
-        },
-        "verified": {
-          "type": "boolean",
-          "description": "Whether the phone/info has been verified by the owner."
-        },
-        "featured": {
-          "type": "boolean",
-          "description": "Whether the item is featured on the home screen."
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "ISO-8601 timestamp or server timestamp of the last owner update (optional).",
-          "maxLength": 64
-        }
+        "id": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 40 },
+        "subcategory": { "type": "string", "maxLength": 120 },
+        "zone": { "type": "string", "maxLength": 30 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "area": { "type": "string", "maxLength": 240 },
+        "hours": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "is24h": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": [
         "id",
@@ -88,12 +35,60 @@
         "verified",
         "featured"
       ]
+    },
+    "NewsItem": {
+      "title": "News / Ticker Item",
+      "description": "Short announcement, new opening, or special offer displayed in the bottom news ticker.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 600 },
+        "type": { "type": "string", "maxLength": 20 },
+        "zone": { "type": "string", "maxLength": 30 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "title",
+        "body",
+        "type",
+        "zone",
+        "phone",
+        "whatsapp",
+        "active",
+        "createdAt"
+      ]
+    },
+    "AppSettings": {
+      "title": "App Settings",
+      "description": "Owner-editable public display settings (app title, subtitle, and ticker visibility).",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "maxLength": 40 },
+        "appSubtitle": { "type": "string", "maxLength": 100 },
+        "tickerEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["appName", "appSubtitle", "tickerEnabled"]
     }
   },
   "firestore": {
     "/services/{serviceId}": {
       "schema": "ServiceItem",
-      "description": "Public read-only catalog of city services; write/create/update/delete restricted strictly to the verified app owner."
+      "description": "Public directory of city services; write restricted to verified app owner."
+    },
+    "/news/{newsId}": {
+      "schema": "NewsItem",
+      "description": "Public news, openings, and offers ticker; write restricted to verified app owner."
+    },
+    "/settings/app": {
+      "schema": "AppSettings",
+      "description": "Public app display settings (name/subtitle/ticker toggle); write restricted to verified app owner."
     }
   }
 }

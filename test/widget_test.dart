@@ -45,7 +45,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Home header, emergency SOS, expanded categories, and places banner
-      expect(find.text('دليل عزبة البرج'), findsOneWidget);
+      expect(find.text('دليلك'), findsOneWidget);
       expect(find.text('123'), findsWidgets);
       expect(find.text('122'), findsWidgets);
       expect(find.text('180'), findsWidgets);

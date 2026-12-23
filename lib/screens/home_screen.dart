@@ -68,21 +68,21 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'دليل عزبة البرج',
-                            style: TextStyle(
+                            controller.appName,
+                            style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 20,
+                              fontSize: 21,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           Text(
-                            'عزبة البرج • رأس البر • الشيخ ضرغام (دمياط)',
-                            style: TextStyle(
+                            controller.appSubtitle,
+                            style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 12,
                             ),

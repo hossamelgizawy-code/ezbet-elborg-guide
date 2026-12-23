@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>دليل عزبة البرج</string>
+	<string>دليلك</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>

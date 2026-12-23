@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Assumed Data Model:
-// Collection /services/{serviceId} ->
+// 1. /services/{serviceId} ->
 //   id: string (required, immutable, matches serviceId, 1..120 chars)
 //   name: string (required, 1..150 chars)
 //   category: string (required, enum of 17 ServiceCategory values)
@@ -17,12 +17,40 @@ rules_version = '2';
 //   featured: bool (required)
 //   updatedAt: string (<= 64 chars) or timestamp (optional)
 //
+// 2. /news/{newsId} ->
+//   id: string (required, immutable, matches newsId, 1..120 chars)
+//   title: string (required, 1..140 chars)
+//   body: string (required, 0..600 chars)
+//   type: string (required, enum: opening | offer | alert | general)
+//   zone: string (required, enum: ezbetElBorg | rasElBar | sheikhDorgham | national)
+//   phone: string (required, 0..40 chars)
+//   whatsapp: string (required, 0..40 chars)
+//   active: bool (required)
+//   createdAt: string (required, immutable, 1..64 chars)
+//   updatedAt: string (<= 64 chars) or timestamp (optional)
+//
+// 3. /settings/app ->
+//   appName: string (required, 1..40 chars)
+//   appSubtitle: string (required, 0..100 chars)
+//   tickerEnabled: bool (required)
+//   updatedAt: string (<= 64 chars) or timestamp (optional)
+//
 // Access Matrix:
 // - /services/{serviceId}:
 //     get, list: public (intentionally public city services directory requested by user)
 //     create: verified app owner only (isAdmin()) + isValidServiceItem
 //     update: verified app owner only (isAdmin()) + isValidServiceItem + immutable id
 //     delete: verified app owner only (isAdmin())
+// - /news/{newsId}:
+//     get, list: public (intentionally public news/offers ticker requested by user)
+//     create: verified app owner only (isAdmin()) + isValidNewsItem
+//     update: verified app owner only (isAdmin()) + isValidNewsItem + immutable id, createdAt
+//     delete: verified app owner only (isAdmin())
+// - /settings/{settingId} (only settingId == 'app'):
+//     get: public (app display name, subtitle, and ticker toggle)
+//     list: denied
+//     create, update: verified app owner only (isAdmin()) + isValidAppSettings
+//     delete: denied
 // - All other paths: denied by default.
 
 service cloud.firestore {
@@ -33,6 +61,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
+        && ('email' in request.auth.token)
+        && ('email_verified' in request.auth.token)
         && request.auth.token.email == 'hossamelgizawy@gmail.com'
         && request.auth.token.email_verified == true;
     }
@@ -77,6 +107,15 @@ service cloud.firestore {
         'rasElBar',
         'sheikhDorgham',
         'national'
+      ];
+    }
+
+    function isValidNewsType(newsType) {
+      return newsType is string && newsType in [
+        'opening',
+        'offer',
+        'alert',
+        'general'
       ];
     }
 
@@ -145,6 +184,73 @@ service cloud.firestore {
         && isValidUpdatedAt(data);
     }
 
+    function isValidNewsItem(data, newsId) {
+      return hasRequiredFields(data, [
+          'id',
+          'title',
+          'body',
+          'type',
+          'zone',
+          'phone',
+          'whatsapp',
+          'active',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'id',
+          'title',
+          'body',
+          'type',
+          'zone',
+          'phone',
+          'whatsapp',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == newsId
+        && data.id.size() > 0
+        && data.id.size() <= 120
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 140
+        && data.body is string
+        && data.body.size() <= 600
+        && isValidNewsType(data.type)
+        && isValidZone(data.zone)
+        && data.phone is string
+        && data.phone.size() <= 40
+        && data.whatsapp is string
+        && data.whatsapp.size() <= 40
+        && data.active is bool
+        && data.createdAt is string
+        && data.createdAt.size() > 0
+        && data.createdAt.size() <= 64
+        && isValidUpdatedAt(data);
+    }
+
+    function isValidAppSettings(data) {
+      return hasRequiredFields(data, [
+          'appName',
+          'appSubtitle',
+          'tickerEnabled'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'appName',
+          'appSubtitle',
+          'tickerEnabled',
+          'updatedAt'
+        ])
+        && data.appName is string
+        && data.appName.size() > 0
+        && data.appName.size() <= 40
+        && data.appSubtitle is string
+        && data.appSubtitle.size() <= 100
+        && data.tickerEnabled is bool
+        && isValidUpdatedAt(data);
+    }
+
     match /services/{serviceId} {
       allow get, list: if true;
       allow create: if isAdmin() && isValidServiceItem(request.resource.data, serviceId);
@@ -152,6 +258,24 @@ service cloud.firestore {
         && isValidServiceItem(request.resource.data, serviceId)
         && areImmutableFieldsUnchanged(['id']);
       allow delete: if isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidNewsItem(request.resource.data, newsId);
+      allow update: if isAdmin()
+        && isValidNewsItem(request.resource.data, newsId)
+        && areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if settingId == 'app';
+      allow list: if false;
+      allow create, update: if settingId == 'app'
+        && isAdmin()
+        && isValidAppSettings(request.resource.data);
+      allow delete: if false;
     }
 
     match /{document=**} {

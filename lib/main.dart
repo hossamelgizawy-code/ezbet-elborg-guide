@@ -10,6 +10,7 @@ import 'screens/home_screen.dart';
 import 'services/cloud_directory_service.dart';
 import 'state/directory_controller.dart';
 import 'theme/app_theme.dart';
+import 'widgets/news_ticker_bar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,7 +62,7 @@ class _EzbetElBorgAppState extends State<EzbetElBorgApp> {
       listenable: _controller,
       builder: (context, _) {
         return MaterialApp(
-          title: 'دليل عزبة البرج',
+          title: _controller.appName,
           debugShowCheckedModeBanner: false,
           locale: const Locale('ar', 'EG'),
           supportedLocales: const [Locale('ar', 'EG'), Locale('ar')],
@@ -135,37 +136,44 @@ class _MainShellState extends State<MainShell> {
           ContactScreen(controller: c),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'الرئيسية',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.list_alt_outlined),
-            selectedIcon: Icon(Icons.list_alt_rounded),
-            label: 'الدليل',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: favCount > 0,
-              label: Text('$favCount'),
-              child: const Icon(Icons.star_outline_rounded),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: favCount > 0,
-              label: Text('$favCount'),
-              child: const Icon(Icons.star_rounded),
-            ),
-            label: 'المفضلة',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.support_agent_outlined),
-            selectedIcon: Icon(Icons.support_agent_rounded),
-            label: 'تواصل',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NewsTickerBar(controller: c),
+          NavigationBar(
+            selectedIndex: _currentIndex,
+            onDestinationSelected: (idx) =>
+                setState(() => _currentIndex = idx),
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'الرئيسية',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.list_alt_outlined),
+                selectedIcon: Icon(Icons.list_alt_rounded),
+                label: 'الدليل',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: favCount > 0,
+                  label: Text('$favCount'),
+                  child: const Icon(Icons.star_outline_rounded),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: favCount > 0,
+                  label: Text('$favCount'),
+                  child: const Icon(Icons.star_rounded),
+                ),
+                label: 'المفضلة',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.support_agent_outlined),
+                selectedIcon: Icon(Icons.support_agent_rounded),
+                label: 'تواصل',
+              ),
+            ],
           ),
         ],
       ),
