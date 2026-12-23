@@ -10,6 +10,8 @@
 	<string>دليلك</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>لاختيار صورة أو شعار النشاط أو الإعلان عند الإضافة أو التعديل بواسطة مالك التطبيق.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>لتحديد الإحداثيات الجغرافية للمكان أو النشاط مباشرةً على خرائط Google عند إضافته بواسطة مالك التطبيق.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>

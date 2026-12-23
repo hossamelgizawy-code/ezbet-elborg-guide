@@ -14,10 +14,12 @@ class HomeScreen extends StatelessWidget {
     required this.controller,
     required this.onOpenCategory,
     required this.onOpenSearch,
+    this.onOpenCustomCategory,
   });
 
   final DirectoryController controller;
   final ValueChanged<ServiceCategory?> onOpenCategory;
+  final ValueChanged<String>? onOpenCustomCategory;
   final VoidCallback onOpenSearch;
 
   @override
@@ -40,7 +42,7 @@ class HomeScreen extends StatelessWidget {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: isDark
-                  ? const [Color(0xFF0F3B47), Color(0xFF0B262E)]
+                  ? const [Color(0xFF0C4F8C), Color(0xFF092C4F)]
                   : const [AppTheme.primaryTeal, AppTheme.primaryTealLight],
             ),
             borderRadius: const BorderRadius.vertical(
@@ -390,6 +392,95 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+
+        if (controller.activeCustomCategories.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: controller.activeCustomCategories.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 1.05,
+              ),
+              itemBuilder: (context, index) {
+                final cc = controller.activeCustomCategories[index];
+                final count = controller.countForCustomCategory(cc.id);
+                return Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onOpenCustomCategory?.call(cc.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: cc.color.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(13),
+                                ),
+                                child: Icon(cc.icon, color: cc.color, size: 22),
+                              ),
+                              Positioned(
+                                top: -4,
+                                left: -6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: scheme.surface,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: scheme.outlineVariant,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$count',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            cc.shortTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
 
         const SizedBox(height: 22),
 

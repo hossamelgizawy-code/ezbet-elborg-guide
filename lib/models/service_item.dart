@@ -385,9 +385,11 @@ class ServiceItem {
     required this.id,
     required this.name,
     required this.category,
+    this.customCategoryId = '',
     required this.subcategory,
     required this.phone,
     required this.area,
+    this.mapUrl = '',
     this.zone = ServiceZone.ezbetElBorg,
     this.whatsapp = '',
     this.hours = '',
@@ -403,11 +405,13 @@ class ServiceItem {
   final String id;
   final String name;
   final ServiceCategory category;
+  final String customCategoryId;
   final String subcategory;
   final ServiceZone zone;
   final String phone;
   final String whatsapp;
   final String area;
+  final String mapUrl;
   final String hours;
   final String notes;
   final bool is24h;
@@ -416,6 +420,8 @@ class ServiceItem {
   final String imageUrl;
   final bool isCustom;
   final bool isSynced;
+
+  bool get hasExactMapPin => mapUrl.trim().isNotEmpty;
 
   String get dialablePhone => phone.replaceAll(RegExp(r'[^0-9+]'), '');
 
@@ -453,6 +459,7 @@ class ServiceItem {
           : json['id'].toString(),
       name: name,
       category: category,
+      customCategoryId: (json['customCategoryId'] ?? '').toString().trim(),
       subcategory: (json['subcategory'] ?? '').toString().trim(),
       zone: ServiceZoneMeta.fromId(
         (json['zone'] ?? '').toString(),
@@ -463,6 +470,7 @@ class ServiceItem {
       phone: (json['phone'] ?? '').toString().trim(),
       whatsapp: (json['whatsapp'] ?? '').toString().trim(),
       area: area,
+      mapUrl: (json['mapUrl'] ?? '').toString().trim(),
       hours: (json['hours'] ?? '').toString().trim(),
       notes: (json['notes'] ?? '').toString().trim(),
       is24h: _parseBool(json['is24h']),
@@ -478,11 +486,13 @@ class ServiceItem {
     'id': id,
     'name': name,
     'category': category.id,
+    'customCategoryId': customCategoryId,
     'subcategory': subcategory,
     'zone': zone.id,
     'phone': phone,
     'whatsapp': whatsapp,
     'area': area,
+    'mapUrl': mapUrl,
     'hours': hours,
     'notes': notes,
     'is24h': is24h,
@@ -499,11 +509,13 @@ class ServiceItem {
     'id': id,
     'name': name,
     'category': category.id,
+    'customCategoryId': customCategoryId,
     'subcategory': subcategory,
     'zone': zone.id,
     'phone': phone,
     'whatsapp': whatsapp,
     'area': area,
+    'mapUrl': mapUrl,
     'hours': hours,
     'notes': notes,
     'is24h': is24h,
@@ -518,11 +530,13 @@ class ServiceItem {
     String? id,
     String? name,
     ServiceCategory? category,
+    String? customCategoryId,
     String? subcategory,
     ServiceZone? zone,
     String? phone,
     String? whatsapp,
     String? area,
+    String? mapUrl,
     String? hours,
     String? notes,
     bool? is24h,
@@ -536,11 +550,13 @@ class ServiceItem {
       id: id ?? this.id,
       name: name ?? this.name,
       category: category ?? this.category,
+      customCategoryId: customCategoryId ?? this.customCategoryId,
       subcategory: subcategory ?? this.subcategory,
       zone: zone ?? this.zone,
       phone: phone ?? this.phone,
       whatsapp: whatsapp ?? this.whatsapp,
       area: area ?? this.area,
+      mapUrl: mapUrl ?? this.mapUrl,
       hours: hours ?? this.hours,
       notes: notes ?? this.notes,
       is24h: is24h ?? this.is24h,

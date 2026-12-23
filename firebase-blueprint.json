@@ -8,18 +8,20 @@
         "id": { "type": "string", "maxLength": 120 },
         "name": { "type": "string", "maxLength": 150 },
         "category": { "type": "string", "maxLength": 40 },
+        "customCategoryId": { "type": "string", "maxLength": 80 },
         "subcategory": { "type": "string", "maxLength": 120 },
         "zone": { "type": "string", "maxLength": 30 },
         "phone": { "type": "string", "maxLength": 40 },
         "whatsapp": { "type": "string", "maxLength": 40 },
         "area": { "type": "string", "maxLength": 240 },
+        "mapUrl": { "type": "string", "maxLength": 1000 },
         "hours": { "type": "string", "maxLength": 160 },
         "notes": { "type": "string", "maxLength": 600 },
         "is24h": { "type": "boolean" },
         "verified": { "type": "boolean" },
         "featured": { "type": "boolean" },
         "imageUrl": { "type": "string", "maxLength": 120000 },
-        "updatedAt": { "type": "string", "maxLength": 64 }
+        "updatedAt": { "type": ["string", "object"], "maxLength": 64 }
       },
       "required": [
         "id",
@@ -37,6 +39,32 @@
         "featured"
       ]
     },
+    "CustomCategory": {
+      "title": "Custom Category / Profession",
+      "description": "Owner-defined profession or service field displayed dynamically in the app.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 60 },
+        "shortTitle": { "type": "string", "maxLength": 30 },
+        "subtitle": { "type": "string", "maxLength": 120 },
+        "iconKey": { "type": "string", "maxLength": 40 },
+        "colorHex": { "type": "string", "maxLength": 12 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": ["string", "object"], "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "title",
+        "shortTitle",
+        "subtitle",
+        "iconKey",
+        "colorHex",
+        "active",
+        "createdAt"
+      ]
+    },
     "NewsItem": {
       "title": "News / Ticker Item",
       "description": "Short announcement, new opening, or special offer displayed in the bottom news ticker.",
@@ -52,7 +80,7 @@
         "imageUrl": { "type": "string", "maxLength": 120000 },
         "active": { "type": "boolean" },
         "createdAt": { "type": "string", "maxLength": 64 },
-        "updatedAt": { "type": "string", "maxLength": 64 }
+        "updatedAt": { "type": ["string", "object"], "maxLength": 64 }
       },
       "required": [
         "id",
@@ -74,7 +102,7 @@
         "appName": { "type": "string", "maxLength": 40 },
         "appSubtitle": { "type": "string", "maxLength": 100 },
         "tickerEnabled": { "type": "boolean" },
-        "updatedAt": { "type": "string", "maxLength": 64 }
+        "updatedAt": { "type": ["string", "object"], "maxLength": 64 }
       },
       "required": ["appName", "appSubtitle", "tickerEnabled"]
     }
@@ -83,6 +111,10 @@
     "/services/{serviceId}": {
       "schema": "ServiceItem",
       "description": "Public directory of city services; write restricted to verified app owner."
+    },
+    "/categories/{categoryId}": {
+      "schema": "CustomCategory",
+      "description": "Public owner-defined service categories/professions; write restricted to verified app owner."
     },
     "/news/{newsId}": {
       "schema": "NewsItem",

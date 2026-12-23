@@ -4,20 +4,34 @@ rules_version = '2';
 // 1. /services/{serviceId} ->
 //   id: string (required, immutable, matches serviceId, 1..120 chars)
 //   name: string (required, 1..150 chars)
-//   category: string (required, enum of 17 ServiceCategory values)
+//   category: string (required, enum of 17 built-in ServiceCategory values)
+//   customCategoryId: string (optional, 0..80 chars; links to /categories/{categoryId})
 //   subcategory: string (required, 0..120 chars)
 //   zone: string (required, enum: ezbetElBorg | rasElBar | sheikhDorgham | national)
 //   phone: string (required, 0..40 chars; may be empty for landmarks/ferries/schools)
 //   whatsapp: string (required, 0..40 chars)
 //   area: string (required, 0..240 chars)
+//   mapUrl: string (optional, <= 1000 chars; empty, http(s) URL, or lat,lng coordinates)
 //   hours: string (required, 0..160 chars)
 //   notes: string (required, 0..600 chars)
 //   is24h: bool (required)
 //   verified: bool (required)
 //   featured: bool (required)
+//   imageUrl: string (optional; empty, https:// <= 2048 chars, or compressed base64 jpeg/png/webp <= 120000 chars)
 //   updatedAt: string (<= 64 chars) or timestamp (optional)
 //
-// 2. /news/{newsId} ->
+// 2. /categories/{categoryId} ->
+//   id: string (required, immutable, matches categoryId, 1..80 chars)
+//   title: string (required, 1..60 chars)
+//   shortTitle: string (required, 1..30 chars)
+//   subtitle: string (required, 0..120 chars)
+//   iconKey: string (required, enum of safe built-in icon keys)
+//   colorHex: string (required, hex color #RRGGBB)
+//   active: bool (required)
+//   createdAt: string (required, immutable, 1..64 chars)
+//   updatedAt: string (<= 64 chars) or timestamp (optional)
+//
+// 3. /news/{newsId} ->
 //   id: string (required, immutable, matches newsId, 1..120 chars)
 //   title: string (required, 1..140 chars)
 //   body: string (required, 0..600 chars)
@@ -25,32 +39,22 @@ rules_version = '2';
 //   zone: string (required, enum: ezbetElBorg | rasElBar | sheikhDorgham | national)
 //   phone: string (required, 0..40 chars)
 //   whatsapp: string (required, 0..40 chars)
+//   imageUrl: string (optional; empty, https:// <= 2048 chars, or compressed base64 jpeg/png/webp <= 120000 chars)
 //   active: bool (required)
 //   createdAt: string (required, immutable, 1..64 chars)
 //   updatedAt: string (<= 64 chars) or timestamp (optional)
 //
-// 3. /settings/app ->
+// 4. /settings/app ->
 //   appName: string (required, 1..40 chars)
 //   appSubtitle: string (required, 0..100 chars)
 //   tickerEnabled: bool (required)
 //   updatedAt: string (<= 64 chars) or timestamp (optional)
 //
 // Access Matrix:
-// - /services/{serviceId}:
-//     get, list: public (intentionally public city services directory requested by user)
-//     create: verified app owner only (isAdmin()) + isValidServiceItem
-//     update: verified app owner only (isAdmin()) + isValidServiceItem + immutable id
-//     delete: verified app owner only (isAdmin())
-// - /news/{newsId}:
-//     get, list: public (intentionally public news/offers ticker requested by user)
-//     create: verified app owner only (isAdmin()) + isValidNewsItem
-//     update: verified app owner only (isAdmin()) + isValidNewsItem + immutable id, createdAt
-//     delete: verified app owner only (isAdmin())
-// - /settings/{settingId} (only settingId == 'app'):
-//     get: public (app display name, subtitle, and ticker toggle)
-//     list: denied
-//     create, update: verified app owner only (isAdmin()) + isValidAppSettings
-//     delete: denied
+// - /services/{serviceId}: get, list public; create/update/delete verified owner only (isAdmin())
+// - /categories/{categoryId}: get, list public; create/update/delete verified owner only (isAdmin())
+// - /news/{newsId}: get, list public; create/update/delete verified owner only (isAdmin())
+// - /settings/app: get public; list/delete denied; create/update verified owner only (isAdmin())
 // - All other paths: denied by default.
 
 service cloud.firestore {
@@ -119,6 +123,27 @@ service cloud.firestore {
       ];
     }
 
+    function isValidIconKey(iconKey) {
+      return iconKey is string && iconKey in [
+        'build',
+        'car_repair',
+        'checkroom',
+        'content_cut',
+        'pets',
+        'local_shipping',
+        'real_estate_agent',
+        'engineering',
+        'camera_alt',
+        'hotel',
+        'fitness_center',
+        'child_care',
+        'electric_bolt',
+        'cleaning_services',
+        'computer',
+        'category'
+      ];
+    }
+
     function isValidUpdatedAt(data) {
       return !('updatedAt' in data)
         || (data.updatedAt is string && data.updatedAt.size() <= 64)
@@ -129,14 +154,32 @@ service cloud.firestore {
       return !('imageUrl' in data)
         || (
           data.imageUrl is string
-          && data.imageUrl.size() <= 120000
           && (
             data.imageUrl == ''
-            || data.imageUrl.matches('^https://.*')
-            || data.imageUrl.matches('^http://.*')
-            || data.imageUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+            || (data.imageUrl.size() <= 2048 && data.imageUrl.matches('^https://[^[:space:]]+$'))
+            || (data.imageUrl.size() <= 2048 && data.imageUrl.matches('^http://[^[:space:]]+$'))
+            || (data.imageUrl.size() <= 120000 && data.imageUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$'))
           )
         );
+    }
+
+    function isValidMapUrl(data) {
+      return !('mapUrl' in data)
+        || (
+          data.mapUrl is string
+          && data.mapUrl.size() <= 1000
+          && (
+            data.mapUrl == ''
+            || data.mapUrl.matches('^https://[^[:space:]]+$')
+            || data.mapUrl.matches('^http://[^[:space:]]+$')
+            || data.mapUrl.matches('^-?[0-9]{1,2}[.][0-9]+,[ ]*-?[0-9]{1,3}[.][0-9]+$')
+          )
+        );
+    }
+
+    function isValidCustomCategoryId(data) {
+      return !('customCategoryId' in data)
+        || (data.customCategoryId is string && data.customCategoryId.size() <= 80);
     }
 
     function isValidServiceItem(data, serviceId) {
@@ -159,11 +202,13 @@ service cloud.firestore {
           'id',
           'name',
           'category',
+          'customCategoryId',
           'subcategory',
           'zone',
           'phone',
           'whatsapp',
           'area',
+          'mapUrl',
           'hours',
           'notes',
           'is24h',
@@ -180,6 +225,7 @@ service cloud.firestore {
         && data.name.size() > 0
         && data.name.size() <= 150
         && isValidCategory(data.category)
+        && isValidCustomCategoryId(data)
         && data.subcategory is string
         && data.subcategory.size() <= 120
         && isValidZone(data.zone)
@@ -189,6 +235,7 @@ service cloud.firestore {
         && data.whatsapp.size() <= 40
         && data.area is string
         && data.area.size() <= 240
+        && isValidMapUrl(data)
         && data.hours is string
         && data.hours.size() <= 160
         && data.notes is string
@@ -197,6 +244,50 @@ service cloud.firestore {
         && data.verified is bool
         && data.featured is bool
         && isValidImageUrl(data)
+        && isValidUpdatedAt(data);
+    }
+
+    function isValidCustomCategory(data, categoryId) {
+      return hasRequiredFields(data, [
+          'id',
+          'title',
+          'shortTitle',
+          'subtitle',
+          'iconKey',
+          'colorHex',
+          'active',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'id',
+          'title',
+          'shortTitle',
+          'subtitle',
+          'iconKey',
+          'colorHex',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == categoryId
+        && data.id.size() > 0
+        && data.id.size() <= 80
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 60
+        && data.shortTitle is string
+        && data.shortTitle.size() > 0
+        && data.shortTitle.size() <= 30
+        && data.subtitle is string
+        && data.subtitle.size() <= 120
+        && isValidIconKey(data.iconKey)
+        && data.colorHex is string
+        && data.colorHex.matches('^#[0-9A-Fa-f]{6}$')
+        && data.active is bool
+        && data.createdAt is string
+        && data.createdAt.size() > 0
+        && data.createdAt.size() <= 64
         && isValidUpdatedAt(data);
     }
 
@@ -275,6 +366,15 @@ service cloud.firestore {
       allow update: if isAdmin()
         && isValidServiceItem(request.resource.data, serviceId)
         && areImmutableFieldsUnchanged(['id']);
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidCustomCategory(request.resource.data, categoryId);
+      allow update: if isAdmin()
+        && isValidCustomCategory(request.resource.data, categoryId)
+        && areImmutableFieldsUnchanged(['id', 'createdAt']);
       allow delete: if isAdmin();
     }
 

@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
+import '../models/custom_category.dart';
 import '../models/news_item.dart';
 import '../models/service_item.dart';
 
@@ -32,6 +33,7 @@ class CloudUser {
 abstract class CloudDirectoryBackend {
   Stream<List<ServiceItem>> watchServices();
   Future<List<ServiceItem>> fetchServices();
+  Stream<List<CustomCategoryItem>> watchCategories();
   Stream<List<NewsItem>> watchNews();
   Stream<AppDisplaySettings?> watchAppSettings();
   Stream<CloudUser?> get authStateChanges;
@@ -40,6 +42,8 @@ abstract class CloudDirectoryBackend {
   Future<void> signOut();
   Future<void> saveService(ServiceItem item);
   Future<void> deleteService(String id);
+  Future<void> saveCustomCategory(CustomCategoryItem item);
+  Future<void> deleteCustomCategory(String id);
   Future<void> saveNewsItem(NewsItem item);
   Future<void> deleteNewsItem(String id);
   Future<void> saveAppSettings(AppDisplaySettings settings);
@@ -69,6 +73,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
   }
 
   static const String _servicesCollection = 'services';
+  static const String _categoriesCollection = 'categories';
   static const String _newsCollection = 'news';
   static const String _settingsCollection = 'settings';
   static const String _appSettingsDoc = 'app';
@@ -78,6 +83,9 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
 
   CollectionReference<Map<String, dynamic>> get _servicesRef =>
       _firestore.collection(_servicesCollection);
+
+  CollectionReference<Map<String, dynamic>> get _categoriesRef =>
+      _firestore.collection(_categoriesCollection);
 
   CollectionReference<Map<String, dynamic>> get _newsRef =>
       _firestore.collection(_newsCollection);
@@ -134,6 +142,19 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
     return items;
   }
 
+  List<CustomCategoryItem> _mapCategories(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final items = <CustomCategoryItem>[];
+    for (final doc in snapshot.docs) {
+      final data = Map<String, dynamic>.from(doc.data());
+      data['id'] = doc.id;
+      items.add(CustomCategoryItem.fromJson(data));
+    }
+    items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return items;
+  }
+
   List<NewsItem> _mapNews(QuerySnapshot<Map<String, dynamic>> snapshot) {
     final items = <NewsItem>[];
     for (final doc in snapshot.docs) {
@@ -148,6 +169,11 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
   @override
   Stream<List<ServiceItem>> watchServices() {
     return _servicesRef.snapshots().map(_mapServices);
+  }
+
+  @override
+  Stream<List<CustomCategoryItem>> watchCategories() {
+    return _categoriesRef.snapshots().map(_mapCategories);
   }
 
   @override
@@ -268,6 +294,37 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       }
       throw const CloudOperationException(
         'تعذّر حذف الخدمة من السحابة. تحقق من الإنترنت وحاول مرة أخرى.',
+      );
+    }
+  }
+
+  @override
+  Future<void> saveCustomCategory(CustomCategoryItem item) async {
+    _requireOwner();
+    final cleanId = item.id.trim();
+    final path = '$_categoriesCollection/$cleanId';
+    try {
+      final payload = item.copyWith(id: cleanId).toFirestoreJson();
+      await _categoriesRef.doc(cleanId).set(payload);
+    } on FirebaseException catch (e) {
+      _logFirestoreError(error: e, operationType: 'write', path: path);
+      throw const CloudOperationException(
+        'تعذّر حفظ القسم الجديد على السحابة. تحقق من الإنترنت.',
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteCustomCategory(String id) async {
+    _requireOwner();
+    final cleanId = id.trim();
+    final path = '$_categoriesCollection/$cleanId';
+    try {
+      await _categoriesRef.doc(cleanId).delete();
+    } on FirebaseException catch (e) {
+      _logFirestoreError(error: e, operationType: 'delete', path: path);
+      throw const CloudOperationException(
+        'تعذّر حذف القسم من السحابة. تحقق من الإنترنت.',
       );
     }
   }

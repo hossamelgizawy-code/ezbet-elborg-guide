@@ -5,6 +5,7 @@ import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
 import '../services/launcher_helper.dart';
 import '../state/directory_controller.dart';
+import '../widgets/category_manager_sheet.dart';
 import '../widgets/news_editor_sheet.dart';
 import '../widgets/service_editor_sheet.dart';
 import 'manage_screen.dart';
@@ -266,25 +267,37 @@ class _ContactScreenState extends State<ContactScreen> {
                                 icon: const Icon(Icons.campaign_rounded, size: 18),
                                 label: const Text(
                                   'الأخبار والعروض',
-                                  style: TextStyle(fontSize: 12.5),
+                                  style: TextStyle(fontSize: 12),
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: FilledButton.tonalIcon(
-                                onPressed: () => showAppSettingsSheet(
+                                onPressed: () => showCategoryManagerSheet(
                                   context,
                                   controller: c,
                                 ),
-                                icon: const Icon(Icons.badge_outlined, size: 18),
+                                icon: const Icon(Icons.category_rounded, size: 18),
                                 label: const Text(
-                                  'اسم التطبيق',
-                                  style: TextStyle(fontSize: 12.5),
+                                  'المجالات والمهن',
+                                  style: TextStyle(fontSize: 12),
                                 ),
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.tonalIcon(
+                          onPressed: () => showAppSettingsSheet(
+                            context,
+                            controller: c,
+                          ),
+                          icon: const Icon(Icons.badge_outlined, size: 18),
+                          label: const Text(
+                            'تعديل اسم التطبيق والوصف',
+                            style: TextStyle(fontSize: 12.5),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Row(

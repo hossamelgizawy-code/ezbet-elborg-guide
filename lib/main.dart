@@ -101,6 +101,11 @@ class _MainShellState extends State<MainShell> {
     setState(() => _currentIndex = 1);
   }
 
+  void _openCustomCategory(String customCategoryId) {
+    widget.controller.setCustomCategory(customCategoryId);
+    setState(() => _currentIndex = 1);
+  }
+
   void _openSearch() {
     widget.controller.setCategory(null);
     setState(() => _currentIndex = 1);
@@ -126,6 +131,7 @@ class _MainShellState extends State<MainShell> {
           HomeScreen(
             controller: c,
             onOpenCategory: _openCategory,
+            onOpenCustomCategory: _openCustomCategory,
             onOpenSearch: _openSearch,
           ),
           DirectoryScreen(

@@ -240,11 +240,18 @@ class _ServiceDetailContent extends StatelessWidget {
                             context,
                             item.name,
                             item.area,
+                            mapUrl: item.mapUrl,
                           ),
-                          icon: const Icon(Icons.map_outlined),
-                          label: const Text(
-                            'عرض الموقع على الخريطة',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          icon: Icon(
+                            item.hasExactMapPin
+                                ? Icons.pin_drop_rounded
+                                : Icons.map_outlined,
+                          ),
+                          label: Text(
+                            item.hasExactMapPin
+                                ? 'افتح الموقع الدقيق على الخريطة'
+                                : 'عرض الموقع على الخريطة',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
@@ -322,9 +329,18 @@ class _ServiceDetailContent extends StatelessWidget {
                       context,
                       item.name,
                       item.area,
+                      mapUrl: item.mapUrl,
                     ),
-                    icon: const Icon(Icons.map_outlined),
-                    label: const Text('عرض الموقع على خرائط Google'),
+                    icon: Icon(
+                      item.hasExactMapPin
+                          ? Icons.pin_drop_rounded
+                          : Icons.map_outlined,
+                    ),
+                    label: Text(
+                      item.hasExactMapPin
+                          ? 'افتح الموقع الدقيق على خرائط Google'
+                          : 'عرض الموقع على خرائط Google',
+                    ),
                   ),
                 ],
                 if (isAdmin) ...[

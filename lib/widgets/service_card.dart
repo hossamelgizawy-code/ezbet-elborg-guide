@@ -243,11 +243,19 @@ class ServiceCard extends StatelessWidget {
                         context,
                         item.name,
                         item.area,
+                        mapUrl: item.mapUrl,
                       ),
-                      icon: const Icon(Icons.map_outlined, size: 16),
-                      label: const Text(
-                        'عرض على الخريطة',
-                        style: TextStyle(
+                      icon: Icon(
+                        item.hasExactMapPin
+                            ? Icons.pin_drop_rounded
+                            : Icons.map_outlined,
+                        size: 16,
+                      ),
+                      label: Text(
+                        item.hasExactMapPin
+                            ? 'الموقع الدقيق'
+                            : 'عرض على الخريطة',
+                        style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),

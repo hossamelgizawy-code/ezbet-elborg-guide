@@ -4,6 +4,7 @@ import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
 import '../state/directory_controller.dart';
 import 'image_input_field.dart';
+import 'map_location_field.dart';
 
 Future<bool> showServiceEditorSheet(
   BuildContext context, {
@@ -98,11 +99,13 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
   late final TextEditingController _notesCtrl;
 
   late ServiceCategory _category;
+  late String _customCategoryId;
   late ServiceZone _zone;
   late bool _is24h;
   late bool _verified;
   late bool _featured;
   late String _imageUrl;
+  late String _mapUrl;
   bool _saving = false;
   String _error = '';
 
@@ -121,12 +124,15 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
     _notesCtrl = TextEditingController(text: e?.notes ?? '');
     _category =
         e?.category ?? widget.controller.selectedCategory ?? ServiceCategory.doctors;
+    _customCategoryId =
+        e?.customCategoryId ?? widget.controller.selectedCustomCategoryId ?? '';
     _zone =
         e?.zone ?? widget.controller.selectedZone ?? ServiceZone.ezbetElBorg;
     _is24h = e?.is24h ?? false;
     _verified = e?.verified ?? true;
     _featured = e?.featured ?? false;
     _imageUrl = e?.imageUrl ?? '';
+    _mapUrl = e?.mapUrl ?? '';
   }
 
   @override
@@ -155,11 +161,13 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
       id: id,
       name: _nameCtrl.text.trim(),
       category: _category,
+      customCategoryId: _customCategoryId,
       subcategory: _subCtrl.text.trim(),
       zone: _zone,
       phone: _phoneCtrl.text.trim(),
       whatsapp: _waCtrl.text.trim(),
       area: _areaCtrl.text.trim(),
+      mapUrl: _mapUrl,
       hours: hoursText.isEmpty && _is24h ? '24 ساعة' : hoursText,
       notes: _notesCtrl.text.trim(),
       is24h: _is24h,
@@ -204,6 +212,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final customCats = widget.controller.allCustomCategories;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -264,7 +273,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
                 const SizedBox(height: 10),
                 DropdownButtonFormField<ServiceCategory>(
                   initialValue: _category,
-                  decoration: const InputDecoration(labelText: 'القسم'),
+                  decoration: const InputDecoration(labelText: 'القسم الأساسي'),
                   items: ServiceCategory.values
                       .map(
                         (cat) => DropdownMenuItem(
@@ -277,6 +286,27 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
                     if (v != null) setState(() => _category = v);
                   },
                 ),
+                if (customCats.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: customCats.any((e) => e.id == _customCategoryId)
+                        ? _customCategoryId
+                        : '',
+                    decoration: const InputDecoration(
+                      labelText: 'أو مجال مخصص أضفته بنفسك (اختياري)',
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('— استخدم القسم الأساسي أعلاه —'),
+                      ),
+                      for (final cc in customCats)
+                        DropdownMenuItem(value: cc.id, child: Text(cc.title)),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _customCategoryId = v ?? ''),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _subCtrl,
@@ -322,6 +352,11 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
                   ),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'العنوان مطلوب' : null,
+                ),
+                const SizedBox(height: 10),
+                MapLocationField(
+                  initialMapUrl: _mapUrl,
+                  onChanged: (v) => _mapUrl = v,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(

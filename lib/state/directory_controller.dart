@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
+import '../models/custom_category.dart';
 import '../models/news_item.dart';
 import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
@@ -17,6 +18,7 @@ class DirectoryController extends ChangeNotifier {
   static const String _kFavsKey = 'ezbet_favs_v1';
   static const String _kCustomKey = 'ezbet_custom_items_v1';
   static const String _kSyncedKey = 'ezbet_synced_items_v1';
+  static const String _kCategoriesKey = 'dalilak_categories_v1';
   static const String _kNewsKey = 'dalilak_news_v1';
   static const String _kSettingsKey = 'dalilak_settings_v1';
   static const String _kSheetUrlKey = 'ezbet_sheet_csv_url_v1';
@@ -25,6 +27,7 @@ class DirectoryController extends ChangeNotifier {
 
   final CloudDirectoryBackend? _cloudBackend;
   StreamSubscription<List<ServiceItem>>? _cloudSub;
+  StreamSubscription<List<CustomCategoryItem>>? _catSub;
   StreamSubscription<List<NewsItem>>? _newsSub;
   StreamSubscription<AppDisplaySettings?>? _settingsSub;
   StreamSubscription<CloudUser?>? _authSub;
@@ -33,6 +36,7 @@ class DirectoryController extends ChangeNotifier {
   List<ServiceItem> _cloudItems = const [];
   List<ServiceItem> _syncedItems = const [];
   List<ServiceItem> _customItems = const [];
+  List<CustomCategoryItem> _customCategories = const [];
   List<NewsItem> _newsItems = const [];
   AppDisplaySettings _appSettings = const AppDisplaySettings();
   final Set<String> _favoriteIds = {};
@@ -51,6 +55,7 @@ class DirectoryController extends ChangeNotifier {
   String _searchQuery = '';
   ServiceZone? _selectedZone;
   ServiceCategory? _selectedCategory;
+  String? _selectedCustomCategoryId;
   String _selectedSubcategory = 'all';
   bool _only24h = false;
   bool _onlyVerified = false;
@@ -68,6 +73,20 @@ class DirectoryController extends ChangeNotifier {
   String get appName => _appSettings.appName;
   String get appSubtitle => _appSettings.appSubtitle;
   bool get tickerEnabled => _appSettings.tickerEnabled;
+
+  List<CustomCategoryItem> get allCustomCategories =>
+      List.unmodifiable(_customCategories);
+  List<CustomCategoryItem> get activeCustomCategories =>
+      _customCategories.where((c) => c.active).toList(growable: false);
+
+  CustomCategoryItem? customCategoryById(String id) {
+    final clean = id.trim();
+    if (clean.isEmpty) return null;
+    for (final c in _customCategories) {
+      if (c.id == clean) return c;
+    }
+    return null;
+  }
 
   List<NewsItem> get allNewsItems => List.unmodifiable(_newsItems);
 
@@ -107,6 +126,7 @@ class DirectoryController extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   ServiceZone? get selectedZone => _selectedZone;
   ServiceCategory? get selectedCategory => _selectedCategory;
+  String? get selectedCustomCategoryId => _selectedCustomCategoryId;
   String get selectedSubcategory => _selectedSubcategory;
   bool get only24h => _only24h;
   bool get onlyVerified => _onlyVerified;
@@ -149,16 +169,29 @@ class DirectoryController extends ChangeNotifier {
       allItems.where((i) => _favoriteIds.contains(i.id)).toList();
 
   int countForCategory(ServiceCategory cat) =>
-      zoneItems.where((i) => i.category == cat).length;
+      zoneItems.where((i) => i.category == cat && i.customCategoryId.isEmpty).length;
+
+  int countForCustomCategory(String customCatId) =>
+      zoneItems.where((i) => i.customCategoryId == customCatId).length;
 
   int countForZone(ServiceZone zone) =>
       allItems.where((i) => i.zone == zone).length;
 
   List<String> get availableSubcategories {
+    final customId = _selectedCustomCategoryId;
+    if (customId != null) {
+      final subs = zoneItems
+          .where((i) => i.customCategoryId == customId && i.subcategory.isNotEmpty)
+          .map((i) => i.subcategory)
+          .toSet()
+          .toList();
+      subs.sort();
+      return subs;
+    }
     final cat = _selectedCategory;
     if (cat == null) return const [];
     final subs = zoneItems
-        .where((i) => i.category == cat && i.subcategory.isNotEmpty)
+        .where((i) => i.category == cat && i.customCategoryId.isEmpty && i.subcategory.isNotEmpty)
         .map((i) => i.subcategory)
         .toSet()
         .toList();
@@ -169,8 +202,12 @@ class DirectoryController extends ChangeNotifier {
   List<ServiceItem> get filteredItems {
     final q = normalizeArabic(_searchQuery);
     return zoneItems.where((item) {
-      if (_selectedCategory != null && item.category != _selectedCategory) {
-        return false;
+      if (_selectedCustomCategoryId != null) {
+        if (item.customCategoryId != _selectedCustomCategoryId) return false;
+      } else if (_selectedCategory != null) {
+        if (item.category != _selectedCategory || item.customCategoryId.isNotEmpty) {
+          return false;
+        }
       }
       if (_selectedSubcategory != 'all' &&
           item.subcategory != _selectedSubcategory) {
@@ -179,10 +216,11 @@ class DirectoryController extends ChangeNotifier {
       if (_only24h && !item.is24h) return false;
       if (_onlyVerified && !item.verified) return false;
       if (q.isNotEmpty) {
+        final customCat = customCategoryById(item.customCategoryId);
         final haystack = normalizeArabic(
           [
             item.name,
-            item.category.title,
+            customCat?.title ?? item.category.title,
             item.subcategory,
             item.zone.label,
             item.area,
@@ -222,6 +260,7 @@ class DirectoryController extends ChangeNotifier {
 
     _customItems = _decodeList(prefs.getString(_kCustomKey));
     _syncedItems = _decodeList(prefs.getString(_kSyncedKey));
+    _customCategories = _decodeCategories(prefs.getString(_kCategoriesKey));
     _newsItems = _decodeNewsList(prefs.getString(_kNewsKey));
     _appSettings = _decodeSettings(prefs.getString(_kSettingsKey));
 
@@ -265,6 +304,18 @@ class DirectoryController extends ChangeNotifier {
       },
     );
 
+    _catSub?.cancel();
+    _catSub = backend.watchCategories().listen(
+      (items) {
+        _customCategories = items;
+        notifyListeners();
+        _cacheCategories(items);
+      },
+      onError: (Object err) {
+        debugPrint('Categories stream error: $err');
+      },
+    );
+
     _newsSub?.cancel();
     _newsSub = backend.watchNews().listen(
       (items) {
@@ -289,6 +340,63 @@ class DirectoryController extends ChangeNotifier {
         debugPrint('Settings stream error: $err');
       },
     );
+  }
+
+  Future<void> _cacheCategories(List<CustomCategoryItem> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _kCategoriesKey,
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {}
+  }
+
+  List<CustomCategoryItem> _decodeCategories(String? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(CustomCategoryItem.fromJson)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveCustomCategoryOnline(CustomCategoryItem item) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.saveCustomCategory(item);
+    final idx = _customCategories.indexWhere((e) => e.id == item.id);
+    if (idx >= 0) {
+      final updated = [..._customCategories];
+      updated[idx] = item;
+      _customCategories = updated;
+    } else {
+      _customCategories = [..._customCategories, item];
+    }
+    notifyListeners();
+    await _cacheCategories(_customCategories);
+  }
+
+  Future<void> deleteCustomCategoryOnline(String id) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.deleteCustomCategory(id);
+    _customCategories = _customCategories.where((e) => e.id != id).toList();
+    if (_selectedCustomCategoryId == id) _selectedCustomCategoryId = null;
+    notifyListeners();
+    await _cacheCategories(_customCategories);
   }
 
   Future<void> _cacheItems(List<ServiceItem> items) async {
@@ -399,6 +507,7 @@ class DirectoryController extends ChangeNotifier {
   @override
   void dispose() {
     _cloudSub?.cancel();
+    _catSub?.cancel();
     _newsSub?.cancel();
     _settingsSub?.cancel();
     _authSub?.cancel();
@@ -433,6 +542,14 @@ class DirectoryController extends ChangeNotifier {
 
   void setCategory(ServiceCategory? category) {
     _selectedCategory = category;
+    _selectedCustomCategoryId = null;
+    _selectedSubcategory = 'all';
+    notifyListeners();
+  }
+
+  void setCustomCategory(String customCategoryId) {
+    _selectedCategory = null;
+    _selectedCustomCategoryId = customCategoryId;
     _selectedSubcategory = 'all';
     notifyListeners();
   }
@@ -457,6 +574,7 @@ class DirectoryController extends ChangeNotifier {
     _searchQuery = '';
     _selectedZone = null;
     _selectedCategory = null;
+    _selectedCustomCategoryId = null;
     _selectedSubcategory = 'all';
     _only24h = false;
     _onlyVerified = false;
