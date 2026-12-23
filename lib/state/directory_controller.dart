@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -7,8 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
 import '../models/service_item.dart';
+import '../services/cloud_directory_service.dart';
 
 class DirectoryController extends ChangeNotifier {
+  DirectoryController({this._cloudBackend});
+
   static const String _kFavsKey = 'ezbet_favs_v1';
   static const String _kCustomKey = 'ezbet_custom_items_v1';
   static const String _kSyncedKey = 'ezbet_synced_items_v1';
@@ -16,13 +20,21 @@ class DirectoryController extends ChangeNotifier {
   static const String _kLastSyncKey = 'ezbet_last_sync_v1';
   static const String _kDarkModeKey = 'ezbet_dark_mode_v1';
 
+  final CloudDirectoryBackend? _cloudBackend;
+  StreamSubscription<List<ServiceItem>>? _cloudSub;
+  StreamSubscription<CloudUser?>? _authSub;
+
   List<ServiceItem> _baseItems = const [];
+  List<ServiceItem> _cloudItems = const [];
   List<ServiceItem> _syncedItems = const [];
   List<ServiceItem> _customItems = const [];
   final Set<String> _favoriteIds = {};
 
+  CloudUser? _currentUser;
   bool _isLoaded = false;
   bool _isSyncing = false;
+  bool _isLiveConnected = false;
+  bool _isAuthBusy = false;
   bool _isDarkMode = false;
   String _sheetUrl = '';
   String _lastSyncText = '';
@@ -38,7 +50,13 @@ class DirectoryController extends ChangeNotifier {
 
   bool get isLoaded => _isLoaded;
   bool get isSyncing => _isSyncing;
+  bool get isLiveConnected => _isLiveConnected;
+  bool get hasCloudBackend => _cloudBackend != null;
+  bool get isAuthBusy => _isAuthBusy;
   bool get isDarkMode => _isDarkMode;
+  CloudUser? get currentUser => _currentUser;
+  bool get isAdminSignedIn => _currentUser?.isOwner ?? false;
+
   String get sheetUrl =>
       _sheetUrl.isNotEmpty ? _sheetUrl : AppConfig.officialSheetCsvUrl;
   String get lastSyncText => _lastSyncText;
@@ -54,11 +72,16 @@ class DirectoryController extends ChangeNotifier {
   List<ServiceItem> get customItems => List.unmodifiable(_customItems);
   Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
 
-  /// All available services: owner-managed synced Google Sheet items (when
-  /// available) or bundled offline data, plus any local owner-preview entries.
+  /// All available services: live Firestore data when available, otherwise
+  /// cached cloud/sheet data or bundled offline JSON, plus any local preview items.
   List<ServiceItem> get allItems {
-    final source = _syncedItems.isNotEmpty ? _syncedItems : _baseItems;
-    return [..._customItems, ...source];
+    final source = _cloudItems.isNotEmpty
+        ? _cloudItems
+        : (_syncedItems.isNotEmpty ? _syncedItems : _baseItems);
+    if (_customItems.isEmpty) return source;
+    final seenIds = source.map((e) => e.id).toSet();
+    final uniqueCustom = _customItems.where((e) => !seenIds.contains(e.id));
+    return [...uniqueCustom, ...source];
   }
 
   /// Items visible in the currently selected zone (national hotlines always show).
@@ -160,6 +183,69 @@ class DirectoryController extends ChangeNotifier {
 
     _isLoaded = true;
     notifyListeners();
+
+    _attachCloudListeners();
+  }
+
+  void _attachCloudListeners() {
+    final backend = _cloudBackend;
+    if (backend == null) return;
+
+    _currentUser = backend.currentUser;
+    _authSub?.cancel();
+    _authSub = backend.authStateChanges.listen(
+      (user) {
+        _currentUser = user;
+        notifyListeners();
+      },
+      onError: (Object err) {
+        debugPrint('Auth stream error: $err');
+      },
+    );
+
+    _cloudSub?.cancel();
+    _cloudSub = backend.watchServices().listen(
+      (items) {
+        if (items.isEmpty) return;
+        _cloudItems = items;
+        _isLiveConnected = true;
+        _syncError = '';
+        _lastSyncText = _formatNow();
+        notifyListeners();
+        _cacheItems(items);
+      },
+      onError: (Object err) {
+        _isLiveConnected = false;
+        debugPrint('Firestore stream error: $err');
+        notifyListeners();
+      },
+    );
+  }
+
+  Future<void> _cacheItems(List<ServiceItem> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kLastSyncKey, _lastSyncText);
+      await prefs.setString(
+        _kSyncedKey,
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {
+      // Ignore cache write errors so UI stays responsive.
+    }
+  }
+
+  String _formatNow() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void dispose() {
+    _cloudSub?.cancel();
+    _authSub?.cancel();
+    super.dispose();
   }
 
   List<ServiceItem> _decodeList(String? raw) {
@@ -251,6 +337,116 @@ class DirectoryController extends ChangeNotifier {
     await prefs.setStringList(_kFavsKey, const []);
   }
 
+  Future<CloudUser?> signInOwner() async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    _isAuthBusy = true;
+    notifyListeners();
+    try {
+      final user = await backend.signInWithGoogle();
+      _currentUser = user;
+      return user;
+    } finally {
+      _isAuthBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> signOutOwner() async {
+    final backend = _cloudBackend;
+    if (backend == null) return;
+    _isAuthBusy = true;
+    notifyListeners();
+    try {
+      await backend.signOut();
+      _currentUser = null;
+    } finally {
+      _isAuthBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Creates or updates a service directly in Cloud Firestore (owner only).
+  Future<void> saveServiceOnline(ServiceItem item) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.saveService(item);
+    // Update local list optimistically in case the snapshot lags briefly.
+    final idx = _cloudItems.indexWhere((e) => e.id == item.id);
+    if (idx >= 0) {
+      final updated = [..._cloudItems];
+      updated[idx] = item.copyWith(isSynced: true, isCustom: false);
+      _cloudItems = updated;
+    } else {
+      _cloudItems = [item.copyWith(isSynced: true, isCustom: false), ..._cloudItems];
+    }
+    _isLiveConnected = true;
+    _lastSyncText = _formatNow();
+    notifyListeners();
+    await _cacheItems(_cloudItems);
+  }
+
+  /// Deletes a service directly from Cloud Firestore (owner only).
+  Future<void> deleteServiceOnline(String id) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.deleteService(id);
+    _cloudItems = _cloudItems.where((e) => e.id != id).toList();
+    _syncedItems = _syncedItems.where((e) => e.id != id).toList();
+    _favoriteIds.remove(id);
+    notifyListeners();
+    await _cacheItems(allItems);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kFavsKey, _favoriteIds.toList());
+  }
+
+  /// Forces a fresh cloud fetch from Firestore for the "تحديث الدليل الآن" button.
+  Future<bool> syncFromCloud() async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      _syncError = 'التطبيق يعمل حالياً بالبيانات المدمجة المحلية.';
+      notifyListeners();
+      return false;
+    }
+    _isSyncing = true;
+    _syncError = '';
+    notifyListeners();
+    try {
+      final items = await backend.fetchServices();
+      if (items.isNotEmpty) {
+        _cloudItems = items;
+        _isLiveConnected = true;
+        _lastSyncText = _formatNow();
+        await _cacheItems(items);
+      }
+      _isSyncing = false;
+      notifyListeners();
+      return items.isNotEmpty;
+    } on CloudOperationException catch (e) {
+      _syncError = e.message;
+      _isSyncing = false;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _syncError = 'تعذّر تحديث الدليل حالياً. تأكد من اتصالك بالإنترنت.';
+      _isSyncing = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> addCustomItem(ServiceItem item) async {
     _customItems = [item, ..._customItems];
     notifyListeners();
@@ -273,8 +469,7 @@ class DirectoryController extends ChangeNotifier {
     await prefs.setStringList(_kFavsKey, _favoriteIds.toList());
   }
 
-  /// Fetches a published Google Sheet CSV export and caches it locally so the
-  /// owner can update city services anytime without publishing a new app build.
+  /// Fetches a published Google Sheet CSV export (legacy backup sync option).
   Future<bool> syncFromGoogleSheet(String url) async {
     final trimmed = url.trim();
     if (trimmed.isEmpty ||
@@ -306,10 +501,7 @@ class DirectoryController extends ChangeNotifier {
 
       _syncedItems = parsed;
       _sheetUrl = trimmed;
-      final now = DateTime.now();
-      _lastSyncText =
-          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
-          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+      _lastSyncText = _formatNow();
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kSheetUrlKey, _sheetUrl);

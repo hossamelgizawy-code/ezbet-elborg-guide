@@ -6,6 +6,7 @@ import '../state/directory_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/service_card.dart';
 import '../widgets/service_detail_sheet.dart';
+import '../widgets/service_editor_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -425,6 +426,20 @@ class HomeScreen extends StatelessWidget {
                     controller: controller,
                   ),
                   onToggleFavorite: () => controller.toggleFavorite(item.id),
+                  onEdit: controller.isAdminSignedIn
+                      ? () => showServiceEditorSheet(
+                          context,
+                          controller: controller,
+                          existing: item,
+                        )
+                      : null,
+                  onDelete: controller.isAdminSignedIn
+                      ? () => confirmAndDeleteService(
+                          context,
+                          controller: controller,
+                          item: item,
+                        )
+                      : null,
                 ),
                 const SizedBox(height: 10),
               ],

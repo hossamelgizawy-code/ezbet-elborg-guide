@@ -10,12 +10,16 @@ class ServiceCard extends StatelessWidget {
     required this.isFavorite,
     required this.onTap,
     required this.onToggleFavorite,
+    this.onEdit,
+    this.onDelete,
   });
 
   final ServiceItem item;
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +104,28 @@ class ServiceCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onEdit != null)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'تعديل البيانات',
+                      onPressed: onEdit,
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 20,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  if (onDelete != null)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'حذف الخدمة',
+                      onPressed: onDelete,
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 20,
+                        color: scheme.error,
+                      ),
+                    ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     tooltip: isFavorite ? 'إزالة من المفضلة' : 'حفظ في المفضلة',

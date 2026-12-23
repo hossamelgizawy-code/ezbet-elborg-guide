@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config/app_config.dart';
 import '../models/service_item.dart';
+import '../services/cloud_directory_service.dart';
 import '../services/launcher_helper.dart';
 import '../state/directory_controller.dart';
+import '../widgets/service_editor_sheet.dart';
 import 'manage_screen.dart';
 
 enum _RequestType { add, edit, remove }
@@ -87,63 +89,65 @@ class _ContactScreenState extends State<ContactScreen> {
     }
   }
 
+  void _openManageScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('إدارة الدليل المباشرة')),
+          body: ManageScreen(controller: widget.controller),
+        ),
+      ),
+    );
+  }
+
   Future<void> _promptAdminLogin() async {
-    final pinCtrl = TextEditingController();
-    final ok = await showDialog<bool>(
+    final c = widget.controller;
+    if (c.isAdminSignedIn) {
+      _openManageScreen();
+      return;
+    }
+
+    final shouldSignIn = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('دخول إدارة الدليل'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'هذا القسم مخصص لمالك التطبيق فقط. التعديل الفعلي على بيانات كل المستخدمين يتم حصرياً من حسابك على Google Sheets.',
-              style: TextStyle(fontSize: 12.5, height: 1.45),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: pinCtrl,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'رمز الإدارة',
-                hintText: '••••',
-              ),
-            ),
-          ],
+        title: const Text('دخول مالك التطبيق'),
+        content: const Text(
+          'سجّل الدخول بحساب Google المخصص لمالك التطبيق لإضافة وتعديل وحذف الخدمات مباشرةً من داخل التطبيق. جميع التعديلات تظهر فوراً لكل المستخدمين، ولا يمكن لأي حساب آخر التعديل.',
+          style: TextStyle(fontSize: 13, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('إلغاء'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              ctx,
-              pinCtrl.text.trim() == AppConfig.adminToolsPin,
-            ),
-            child: const Text('دخول'),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.login_rounded, size: 18),
+            label: const Text('تسجيل الدخول بـ Google'),
           ),
         ],
       ),
     );
-    pinCtrl.dispose();
 
-    if (!mounted) return;
-    if (ok == true) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => Scaffold(
-            appBar: AppBar(title: const Text('أدوات الإدارة (للمالك فقط)')),
-            body: ManageScreen(controller: widget.controller),
-          ),
-        ),
-      );
-    } else if (ok == false) {
+    if (shouldSignIn != true || !mounted) return;
+
+    try {
+      final user = await c.signInOwner();
+      if (!mounted || user == null) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('رمز الإدارة غير صحيح')));
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'تم تفعيل وضع الإدارة — يمكنك الآن الإضافة والتعديل والحذف مباشرةً',
+            ),
+          ),
+        );
+    } on CloudOperationException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -183,11 +187,15 @@ class _ContactScreenState extends State<ContactScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'دخول الإدارة',
-                    onPressed: _promptAdminLogin,
+                    tooltip: c.isAdminSignedIn ? 'إدارة الدليل' : 'دخول الإدارة',
+                    onPressed: c.isAuthBusy ? null : _promptAdminLogin,
                     icon: Icon(
-                      Icons.lock_outline_rounded,
-                      color: scheme.onSurfaceVariant,
+                      c.isAdminSignedIn
+                          ? Icons.verified_user_rounded
+                          : Icons.lock_outline_rounded,
+                      color: c.isAdminSignedIn
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -200,6 +208,77 @@ class _ContactScreenState extends State<ContactScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
+              if (c.isAdminSignedIn) ...[
+                Card(
+                  color: scheme.primaryContainer.withValues(alpha: 0.45),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.verified_user_rounded,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'وضع الإدارة المباشرة مفعّل',
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'حساب المالك: ${c.currentUser?.email ?? AppConfig.ownerEmail} — يمكنك تعديل أو حذف أي بطاقة مباشرةً أو إضافة خدمة جديدة الآن.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: () => showServiceEditorSheet(
+                            context,
+                            controller: c,
+                          ),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text(
+                            'إضافة خدمة جديدة للجميع',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _openManageScreen,
+                                icon: const Icon(Icons.tune_rounded, size: 18),
+                                label: const Text('لوحة الإدارة'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => c.signOutOwner(),
+                                icon: const Icon(Icons.logout_rounded, size: 18),
+                                label: const Text('تسجيل خروج'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
               // Direct Contact Card
               Card(
                 child: Padding(
@@ -356,7 +435,27 @@ class _ContactScreenState extends State<ContactScreen> {
                         onPressed: c.isSyncing
                             ? null
                             : () async {
-                                if (!AppConfig.hasOfficialSheet &&
+                                final ok = c.hasCloudBackend
+                                    ? await c.syncFromCloud()
+                                    : (AppConfig.hasOfficialSheet ||
+                                              c.sheetUrl.isNotEmpty)
+                                          ? await c.syncFromGoogleSheet(
+                                              c.sheetUrl,
+                                            )
+                                          : false;
+                                if (!context.mounted) return;
+                                if (ok) {
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'تم تحديث بيانات الدليل بنجاح',
+                                        ),
+                                      ),
+                                    );
+                                } else if (!c.hasCloudBackend &&
+                                    !AppConfig.hasOfficialSheet &&
                                     c.sheetUrl.isEmpty) {
                                   ScaffoldMessenger.of(context)
                                     ..hideCurrentSnackBar()
@@ -367,19 +466,6 @@ class _ContactScreenState extends State<ContactScreen> {
                                         ),
                                       ),
                                     );
-                                  return;
-                                }
-                                final ok = await c.syncFromGoogleSheet(
-                                  c.sheetUrl,
-                                );
-                                if (ok && context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'تم تحديث بيانات الدليل بنجاح',
-                                      ),
-                                    ),
-                                  );
                                 }
                               },
                         icon: c.isSyncing

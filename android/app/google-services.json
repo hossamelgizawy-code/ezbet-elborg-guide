@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "675012859731",
+    "project_id": "spring-memento-x4flp",
+    "storage_bucket": "spring-memento-x4flp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675012859731:android:d0c92272dc74cc3ec733a6",
+        "android_client_info": {
+          "package_name": "com.ezbetelborg.ezbet_elborg_guide"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "675012859731-rcv2lc4aofgr5a1abv74kjn0kgf5d0u6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyACZLWl3dwENBYHCi1LNbV6CiohvUILMoI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "675012859731-rcv2lc4aofgr5a1abv74kjn0kgf5d0u6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "675012859731-indjh307683jp8903209r32dpi0180p0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ezbetelborg.ezbetElborgGuide"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

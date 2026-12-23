@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "ServiceItem": {
+      "title": "Service Item",
+      "description": "A local service, emergency hotline, business, professional, or landmark in Ezbet El-Borg, Ras El-Bar, or Sheikh Dorgham.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier matching the Firestore document ID.",
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the service, doctor, business, or landmark.",
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "description": "Category ID (one of the 17 ServiceCategory enum values).",
+          "maxLength": 40
+        },
+        "subcategory": {
+          "type": "string",
+          "description": "Subcategory or medical/craft specialty.",
+          "maxLength": 120
+        },
+        "zone": {
+          "type": "string",
+          "description": "Town/zone scope: ezbetElBorg, rasElBar, sheikhDorgham, or national.",
+          "maxLength": 30
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone or hotline number (optional for landmarks, ferries, and schools).",
+          "maxLength": 40
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "WhatsApp number in local or international digits (optional).",
+          "maxLength": 40
+        },
+        "area": {
+          "type": "string",
+          "description": "Street, landmark, or neighborhood address.",
+          "maxLength": 240
+        },
+        "hours": {
+          "type": "string",
+          "description": "Opening hours description (optional).",
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional details or directions (optional).",
+          "maxLength": 600
+        },
+        "is24h": {
+          "type": "boolean",
+          "description": "Whether the service operates 24 hours a day."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Whether the phone/info has been verified by the owner."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the item is featured on the home screen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO-8601 timestamp or server timestamp of the last owner update (optional).",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "subcategory",
+        "zone",
+        "phone",
+        "whatsapp",
+        "area",
+        "hours",
+        "notes",
+        "is24h",
+        "verified",
+        "featured"
+      ]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": "ServiceItem",
+      "description": "Public read-only catalog of city services; write/create/update/delete restricted strictly to the verified app owner."
+    }
+  }
+}

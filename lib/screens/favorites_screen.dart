@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/directory_controller.dart';
 import '../widgets/service_card.dart';
 import '../widgets/service_detail_sheet.dart';
+import '../widgets/service_editor_sheet.dart';
 
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key, required this.controller});
@@ -126,6 +127,20 @@ class FavoritesScreen extends StatelessWidget {
                         controller: controller,
                       ),
                       onToggleFavorite: () => controller.toggleFavorite(item.id),
+                      onEdit: controller.isAdminSignedIn
+                          ? () => showServiceEditorSheet(
+                              context,
+                              controller: controller,
+                              existing: item,
+                            )
+                          : null,
+                      onDelete: controller.isAdminSignedIn
+                          ? () => confirmAndDeleteService(
+                              context,
+                              controller: controller,
+                              item: item,
+                            )
+                          : null,
                     );
                   },
                 ),

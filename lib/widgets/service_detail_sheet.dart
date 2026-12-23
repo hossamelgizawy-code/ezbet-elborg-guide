@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/service_item.dart';
 import '../services/launcher_helper.dart';
 import '../state/directory_controller.dart';
+import 'service_editor_sheet.dart';
 
 Future<void> showServiceDetailSheet(
   BuildContext context, {
@@ -38,13 +39,33 @@ class _ServiceDetailContent extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final isFav = controller.isFavorite(item.id);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        final currentItem = controller.allItems
+            .where((e) => e.id == item.id)
+            .firstOrNull ??
+            item;
+        final isFav = controller.isFavorite(currentItem.id);
+        final isAdmin = controller.isAdminSignedIn;
+        return _buildSheetBody(context, theme, scheme, catColor, currentItem, isFav, isAdmin);
+      },
+    );
+  }
+
+  Widget _buildSheetBody(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme scheme,
+    Color catColor,
+    ServiceItem item,
+    bool isFav,
+    bool isAdmin,
+  ) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Wrap(
                   spacing: 6,
@@ -288,12 +309,52 @@ class _ServiceDetailContent extends StatelessWidget {
                     label: const Text('عرض الموقع على خرائط Google'),
                   ),
                 ],
+                if (isAdmin) ...[
+                  const Divider(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => showServiceEditorSheet(
+                            context,
+                            controller: controller,
+                            existing: item,
+                          ),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('تعديل البيانات'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: scheme.error,
+                            side: BorderSide(
+                              color: scheme.error.withValues(alpha: 0.5),
+                            ),
+                          ),
+                          onPressed: () async {
+                            final deleted = await confirmAndDeleteService(
+                              context,
+                              controller: controller,
+                              item: item,
+                            );
+                            if (deleted && context.mounted) {
+                              Navigator.pop(context);
+                            }
+                          },
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          label: const Text('حذف'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-        );
-      },
-    );
+        ),
+      );
   }
 }
 

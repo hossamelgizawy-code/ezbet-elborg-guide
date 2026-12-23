@@ -489,6 +489,62 @@ class ServiceItem {
     'isSynced': isSynced,
   };
 
+  /// Strict payload matching `firestore.rules` (`hasOnlyAllowedFields`).
+  /// Excludes local-only flags (`isCustom`, `isSynced`).
+  Map<String, dynamic> toFirestoreJson({String? updatedAtIso}) => {
+    'id': id,
+    'name': name,
+    'category': category.id,
+    'subcategory': subcategory,
+    'zone': zone.id,
+    'phone': phone,
+    'whatsapp': whatsapp,
+    'area': area,
+    'hours': hours,
+    'notes': notes,
+    'is24h': is24h,
+    'verified': verified,
+    'featured': featured,
+    'updatedAt':
+        updatedAtIso ?? DateTime.now().toUtc().toIso8601String(),
+  };
+
+  ServiceItem copyWith({
+    String? id,
+    String? name,
+    ServiceCategory? category,
+    String? subcategory,
+    ServiceZone? zone,
+    String? phone,
+    String? whatsapp,
+    String? area,
+    String? hours,
+    String? notes,
+    bool? is24h,
+    bool? verified,
+    bool? featured,
+    bool? isCustom,
+    bool? isSynced,
+  }) {
+    return ServiceItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      category: category ?? this.category,
+      subcategory: subcategory ?? this.subcategory,
+      zone: zone ?? this.zone,
+      phone: phone ?? this.phone,
+      whatsapp: whatsapp ?? this.whatsapp,
+      area: area ?? this.area,
+      hours: hours ?? this.hours,
+      notes: notes ?? this.notes,
+      is24h: is24h ?? this.is24h,
+      verified: verified ?? this.verified,
+      featured: featured ?? this.featured,
+      isCustom: isCustom ?? this.isCustom,
+      isSynced: isSynced ?? this.isSynced,
+    );
+  }
+
   static const String csvHeader =
       'id,name,category,subcategory,zone,phone,whatsapp,area,hours,is24h,verified,featured,notes';
 

@@ -1,16 +1,29 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'firebase_options.dart';
 import 'models/service_item.dart';
 import 'screens/contact_screen.dart';
 import 'screens/directory_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
+import 'services/cloud_directory_service.dart';
 import 'state/directory_controller.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const EzbetElBorgApp());
+  CloudDirectoryBackend? cloudBackend;
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    cloudBackend = FirebaseCloudDirectoryBackend();
+  } catch (e) {
+    debugPrint('Firebase init skipped (offline fallback active): $e');
+  }
+  final controller = DirectoryController(cloudBackend: cloudBackend);
+  runApp(EzbetElBorgApp(controller: controller));
 }
 
 class EzbetElBorgApp extends StatefulWidget {

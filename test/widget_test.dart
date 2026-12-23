@@ -121,5 +121,27 @@ void main() {
       expect(find.text('اتصال'), findsOneWidget);
       expect(find.text('واتساب'), findsOneWidget);
     });
+
+    test('toFirestoreJson matches strict firestore.rules schema', () {
+      const item = ServiceItem(
+        id: 'doc-1',
+        name: 'صيدلية تجريبية',
+        category: ServiceCategory.pharmacies,
+        subcategory: 'صيدلية',
+        zone: ServiceZone.ezbetElBorg,
+        phone: '01200000000',
+        area: 'شارع الفنار',
+        isCustom: true,
+        isSynced: true,
+      );
+      final map = item.toFirestoreJson(updatedAtIso: '2026-12-23T12:00:00Z');
+      expect(map.containsKey('isCustom'), isFalse);
+      expect(map.containsKey('isSynced'), isFalse);
+      expect(map['id'], 'doc-1');
+      expect(map['zone'], 'ezbetElBorg');
+      expect(map['category'], 'pharmacies');
+      expect(map['updatedAt'], '2026-12-23T12:00:00Z');
+      expect(map.keys.length, 14);
+    });
   });
 }

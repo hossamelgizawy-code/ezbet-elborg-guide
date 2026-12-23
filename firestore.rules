@@ -1,0 +1,161 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection /services/{serviceId} ->
+//   id: string (required, immutable, matches serviceId, 1..120 chars)
+//   name: string (required, 1..150 chars)
+//   category: string (required, enum of 17 ServiceCategory values)
+//   subcategory: string (required, 0..120 chars)
+//   zone: string (required, enum: ezbetElBorg | rasElBar | sheikhDorgham | national)
+//   phone: string (required, 0..40 chars; may be empty for landmarks/ferries/schools)
+//   whatsapp: string (required, 0..40 chars)
+//   area: string (required, 0..240 chars)
+//   hours: string (required, 0..160 chars)
+//   notes: string (required, 0..600 chars)
+//   is24h: bool (required)
+//   verified: bool (required)
+//   featured: bool (required)
+//   updatedAt: string (<= 64 chars) or timestamp (optional)
+//
+// Access Matrix:
+// - /services/{serviceId}:
+//     get, list: public (intentionally public city services directory requested by user)
+//     create: verified app owner only (isAdmin()) + isValidServiceItem
+//     update: verified app owner only (isAdmin()) + isValidServiceItem + immutable id
+//     delete: verified app owner only (isAdmin())
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'hossamelgizawy@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in [
+        'emergency',
+        'government',
+        'doctors',
+        'pharmacies',
+        'labs',
+        'radiology',
+        'physio',
+        'sports',
+        'lawyers',
+        'marine',
+        'craftsmen',
+        'transport',
+        'markets',
+        'education',
+        'restaurants',
+        'cafes',
+        'places'
+      ];
+    }
+
+    function isValidZone(zone) {
+      return zone is string && zone in [
+        'ezbetElBorg',
+        'rasElBar',
+        'sheikhDorgham',
+        'national'
+      ];
+    }
+
+    function isValidUpdatedAt(data) {
+      return !('updatedAt' in data)
+        || (data.updatedAt is string && data.updatedAt.size() <= 64)
+        || (data.updatedAt is timestamp);
+    }
+
+    function isValidServiceItem(data, serviceId) {
+      return hasRequiredFields(data, [
+          'id',
+          'name',
+          'category',
+          'subcategory',
+          'zone',
+          'phone',
+          'whatsapp',
+          'area',
+          'hours',
+          'notes',
+          'is24h',
+          'verified',
+          'featured'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'id',
+          'name',
+          'category',
+          'subcategory',
+          'zone',
+          'phone',
+          'whatsapp',
+          'area',
+          'hours',
+          'notes',
+          'is24h',
+          'verified',
+          'featured',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == serviceId
+        && data.id.size() > 0
+        && data.id.size() <= 120
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 150
+        && isValidCategory(data.category)
+        && data.subcategory is string
+        && data.subcategory.size() <= 120
+        && isValidZone(data.zone)
+        && data.phone is string
+        && data.phone.size() <= 40
+        && data.whatsapp is string
+        && data.whatsapp.size() <= 40
+        && data.area is string
+        && data.area.size() <= 240
+        && data.hours is string
+        && data.hours.size() <= 160
+        && data.notes is string
+        && data.notes.size() <= 600
+        && data.is24h is bool
+        && data.verified is bool
+        && data.featured is bool
+        && isValidUpdatedAt(data);
+    }
+
+    match /services/{serviceId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidServiceItem(request.resource.data, serviceId);
+      allow update: if isAdmin()
+        && isValidServiceItem(request.resource.data, serviceId)
+        && areImmutableFieldsUnchanged(['id']);
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

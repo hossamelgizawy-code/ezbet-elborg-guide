@@ -4,6 +4,7 @@ import '../models/service_item.dart';
 import '../state/directory_controller.dart';
 import '../widgets/service_card.dart';
 import '../widgets/service_detail_sheet.dart';
+import '../widgets/service_editor_sheet.dart';
 
 class DirectoryScreen extends StatefulWidget {
   const DirectoryScreen({
@@ -70,6 +71,24 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                         ),
                       ),
                       const Spacer(),
+                      if (c.isAdminSignedIn) ...[
+                        FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed: () => showServiceEditorSheet(
+                            context,
+                            controller: c,
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text(
+                            'إضافة',
+                            style: TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Text(
                         '${items.length} نتيجة',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -253,6 +272,20 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                         controller: c,
                       ),
                       onToggleFavorite: () => c.toggleFavorite(item.id),
+                      onEdit: c.isAdminSignedIn
+                          ? () => showServiceEditorSheet(
+                              context,
+                              controller: c,
+                              existing: item,
+                            )
+                          : null,
+                      onDelete: c.isAdminSignedIn
+                          ? () => confirmAndDeleteService(
+                              context,
+                              controller: c,
+                              item: item,
+                            )
+                          : null,
                     );
                   },
                 ),
