@@ -117,13 +117,15 @@ class _ServiceDetailContent extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      _InfoRow(
-                        icon: Icons.call_rounded,
-                        label: 'الهاتف',
-                        value: item.phone,
-                        isLtr: true,
-                      ),
-                      const Divider(height: 18),
+                      if (item.hasPhone) ...[
+                        _InfoRow(
+                          icon: Icons.call_rounded,
+                          label: 'الهاتف',
+                          value: item.phone,
+                          isLtr: true,
+                        ),
+                        const Divider(height: 18),
+                      ],
                       _InfoRow(
                         icon: Icons.location_on_outlined,
                         label: 'العنوان',
@@ -153,27 +155,49 @@ class _ServiceDetailContent extends StatelessWidget {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor:
-                              item.category == ServiceCategory.emergency
-                                  ? scheme.error
-                                  : scheme.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                    if (item.hasPhone)
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                item.category == ServiceCategory.emergency
+                                    ? scheme.error
+                                    : scheme.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () =>
+                              LauncherHelper.callPhone(context, item.phone),
+                          icon: const Icon(Icons.call_rounded),
+                          label: const Text(
+                            'اتصال مباشر',
+                            style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
-                        onPressed: () =>
-                            LauncherHelper.callPhone(context, item.phone),
-                        icon: const Icon(Icons.call_rounded),
-                        label: const Text(
-                          'اتصال مباشر',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                      )
+                    else
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => LauncherHelper.openMaps(
+                            context,
+                            item.name,
+                            item.area,
+                          ),
+                          icon: const Icon(Icons.map_outlined),
+                          label: const Text(
+                            'عرض الموقع على الخريطة',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
-                    ),
                     if (item.cleanWhatsapp.isNotEmpty) ...[
                       const SizedBox(width: 10),
                       Expanded(

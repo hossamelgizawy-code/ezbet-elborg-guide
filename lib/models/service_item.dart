@@ -4,9 +4,20 @@ enum ServiceCategory {
   emergency,
   government,
   doctors,
+  pharmacies,
+  labs,
+  radiology,
+  physio,
+  sports,
   lawyers,
+  marine,
+  craftsmen,
+  transport,
+  markets,
+  education,
   restaurants,
   cafes,
+  places,
 }
 
 extension ServiceCategoryMeta on ServiceCategory {
@@ -20,12 +31,63 @@ extension ServiceCategoryMeta on ServiceCategory {
         return 'جهات حكومية';
       case ServiceCategory.doctors:
         return 'أطباء وعيادات';
+      case ServiceCategory.pharmacies:
+        return 'صيدليات';
+      case ServiceCategory.labs:
+        return 'معامل التحاليل';
+      case ServiceCategory.radiology:
+        return 'مراكز الأشعة';
+      case ServiceCategory.physio:
+        return 'العلاج الطبيعي والتأهيل';
+      case ServiceCategory.sports:
+        return 'خدمات الرياضة';
       case ServiceCategory.lawyers:
         return 'محامون';
+      case ServiceCategory.marine:
+        return 'صيد ومراكب وجمعية الصيادين';
+      case ServiceCategory.craftsmen:
+        return 'صنايعية وحرف';
+      case ServiceCategory.transport:
+        return 'مواصلات ومعديات';
+      case ServiceCategory.markets:
+        return 'سوبر ماركت ومحلات';
+      case ServiceCategory.education:
+        return 'مدارس وتعليم';
       case ServiceCategory.restaurants:
         return 'مطاعم';
       case ServiceCategory.cafes:
         return 'كافيهات';
+      case ServiceCategory.places:
+        return 'معالم وأماكن';
+    }
+  }
+
+  String get shortTitle {
+    switch (this) {
+      case ServiceCategory.government:
+        return 'حكومي';
+      case ServiceCategory.doctors:
+        return 'أطباء';
+      case ServiceCategory.labs:
+        return 'تحاليل';
+      case ServiceCategory.radiology:
+        return 'أشعة';
+      case ServiceCategory.physio:
+        return 'علاج طبيعي';
+      case ServiceCategory.sports:
+        return 'رياضة';
+      case ServiceCategory.marine:
+        return 'صيد ومراكب';
+      case ServiceCategory.craftsmen:
+        return 'صنايعية';
+      case ServiceCategory.transport:
+        return 'معديات';
+      case ServiceCategory.markets:
+        return 'محلات';
+      case ServiceCategory.education:
+        return 'مدارس';
+      default:
+        return title;
     }
   }
 
@@ -37,12 +99,34 @@ extension ServiceCategoryMeta on ServiceCategory {
         return 'بريد، كهرباء، تموين، تأمينات';
       case ServiceCategory.doctors:
         return 'مستشفى، عيادات، تخصصات';
+      case ServiceCategory.pharmacies:
+        return 'صيدليات وتوصيل أدوية';
+      case ServiceCategory.labs:
+        return 'تحاليل طبية وفحوصات شاملة';
+      case ServiceCategory.radiology:
+        return 'أشعة عادية، مقطعية، سونار';
+      case ServiceCategory.physio:
+        return 'علاج طبيعي وتأهيل رياضي';
+      case ServiceCategory.sports:
+        return 'مراكز شباب، جيم، ملاعب';
       case ServiceCategory.lawyers:
         return 'مدني، جنائي، أسرة وعقاري';
+      case ServiceCategory.marine:
+        return 'جمعية الصيادين، مراكب، شباك';
+      case ServiceCategory.craftsmen:
+        return 'سباك، كهربائي، نجار، تكييف';
+      case ServiceCategory.transport:
+        return 'معديات النيل، تاكسي، نقل';
+      case ServiceCategory.markets:
+        return 'سوبر ماركت، مخابز، حلويات';
+      case ServiceCategory.education:
+        return 'مدارس، حضانات، مكتبات';
       case ServiceCategory.restaurants:
         return 'أسماك، مشويات، وجبات';
       case ServiceCategory.cafes:
         return 'قهوة وجلسات على النيل';
+      case ServiceCategory.places:
+        return 'طابية عرابي، كورنيش ومرافق';
     }
   }
 
@@ -54,12 +138,34 @@ extension ServiceCategoryMeta on ServiceCategory {
         return Icons.account_balance_rounded;
       case ServiceCategory.doctors:
         return Icons.local_hospital_rounded;
+      case ServiceCategory.pharmacies:
+        return Icons.local_pharmacy_rounded;
+      case ServiceCategory.labs:
+        return Icons.biotech_rounded;
+      case ServiceCategory.radiology:
+        return Icons.medical_information_rounded;
+      case ServiceCategory.physio:
+        return Icons.accessibility_new_rounded;
+      case ServiceCategory.sports:
+        return Icons.sports_soccer_rounded;
       case ServiceCategory.lawyers:
         return Icons.gavel_rounded;
+      case ServiceCategory.marine:
+        return Icons.directions_boat_rounded;
+      case ServiceCategory.craftsmen:
+        return Icons.handyman_rounded;
+      case ServiceCategory.transport:
+        return Icons.commute_rounded;
+      case ServiceCategory.markets:
+        return Icons.storefront_rounded;
+      case ServiceCategory.education:
+        return Icons.school_rounded;
       case ServiceCategory.restaurants:
         return Icons.restaurant_rounded;
       case ServiceCategory.cafes:
         return Icons.local_cafe_rounded;
+      case ServiceCategory.places:
+        return Icons.place_rounded;
     }
   }
 
@@ -72,24 +178,85 @@ extension ServiceCategoryMeta on ServiceCategory {
         return isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F4C5C);
       case ServiceCategory.doctors:
         return isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+      case ServiceCategory.pharmacies:
+        return isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488);
+      case ServiceCategory.labs:
+        return isDark ? const Color(0xFF67E8F9) : const Color(0xFF0E7490);
+      case ServiceCategory.radiology:
+        return isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E40AF);
+      case ServiceCategory.physio:
+        return isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E);
+      case ServiceCategory.sports:
+        return isDark ? const Color(0xFFA3E635) : const Color(0xFF4D7C0F);
       case ServiceCategory.lawyers:
         return isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA);
+      case ServiceCategory.marine:
+        return isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+      case ServiceCategory.craftsmen:
+        return isDark ? const Color(0xFFFB923C) : const Color(0xFFEA580C);
+      case ServiceCategory.transport:
+        return isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
+      case ServiceCategory.markets:
+        return isDark ? const Color(0xFFF472B6) : const Color(0xFFBE185D);
+      case ServiceCategory.education:
+        return isDark ? const Color(0xFFC084FC) : const Color(0xFF7E22CE);
       case ServiceCategory.restaurants:
         return isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
       case ServiceCategory.cafes:
         return isDark ? const Color(0xFFD6B59C) : const Color(0xFF7C4A2D);
+      case ServiceCategory.places:
+        return isDark ? const Color(0xFF86EFAC) : const Color(0xFF047857);
     }
   }
+
+  /// Balanced 5x3 grid shown on HomeScreen (cafes & places sit in the paired banner below).
+  static const List<ServiceCategory> homeGrid = [
+    ServiceCategory.emergency,
+    ServiceCategory.government,
+    ServiceCategory.doctors,
+    ServiceCategory.pharmacies,
+    ServiceCategory.labs,
+    ServiceCategory.radiology,
+    ServiceCategory.physio,
+    ServiceCategory.sports,
+    ServiceCategory.lawyers,
+    ServiceCategory.marine,
+    ServiceCategory.craftsmen,
+    ServiceCategory.transport,
+    ServiceCategory.markets,
+    ServiceCategory.education,
+    ServiceCategory.restaurants,
+  ];
 
   static ServiceCategory fromId(String raw) {
     final clean = raw.trim().toLowerCase();
     for (final value in ServiceCategory.values) {
-      if (value.name == clean || value.title == raw.trim()) {
+      if (value.name == clean ||
+          value.title == raw.trim() ||
+          value.shortTitle == raw.trim()) {
         return value;
       }
     }
     if (clean.contains('طوار')) return ServiceCategory.emergency;
     if (clean.contains('حكوم')) return ServiceCategory.government;
+    if (clean.contains('تحاليل') || clean.contains('معمل')) {
+      return ServiceCategory.labs;
+    }
+    if (clean.contains('أشع') || clean.contains('اشع')) {
+      return ServiceCategory.radiology;
+    }
+    if (clean.contains('علاج طبيعي') ||
+        clean.contains('تاهيل') ||
+        clean.contains('تأهيل')) {
+      return ServiceCategory.physio;
+    }
+    if (clean.contains('رياض') ||
+        clean.contains('شباب') ||
+        clean.contains('جيم') ||
+        clean.contains('ملعب')) {
+      return ServiceCategory.sports;
+    }
+    if (clean.contains('صيدل')) return ServiceCategory.pharmacies;
     if (clean.contains('طبيب') ||
         clean.contains('أطب') ||
         clean.contains('اطب') ||
@@ -97,11 +264,50 @@ extension ServiceCategoryMeta on ServiceCategory {
       return ServiceCategory.doctors;
     }
     if (clean.contains('محام')) return ServiceCategory.lawyers;
+    if (clean.contains('صيد') ||
+        clean.contains('صياد') ||
+        clean.contains('مركب') ||
+        clean.contains('مراكب') ||
+        clean.contains('بحر')) {
+      return ServiceCategory.marine;
+    }
+    if (clean.contains('صنايع') ||
+        clean.contains('حرف') ||
+        clean.contains('سباك') ||
+        clean.contains('نجار') ||
+        clean.contains('كهربائ')) {
+      return ServiceCategory.craftsmen;
+    }
+    if (clean.contains('معدي') ||
+        clean.contains('مواصل') ||
+        clean.contains('تاكس')) {
+      return ServiceCategory.transport;
+    }
+    if (clean.contains('محل') ||
+        clean.contains('ماركت') ||
+        clean.contains('سوبر') ||
+        clean.contains('مخبز')) {
+      return ServiceCategory.markets;
+    }
+    if (clean.contains('مدرس') ||
+        clean.contains('مدارس') ||
+        clean.contains('تعليم') ||
+        clean.contains('حضان')) {
+      return ServiceCategory.education;
+    }
     if (clean.contains('مطعم') || clean.contains('مطاع')) {
       return ServiceCategory.restaurants;
     }
     if (clean.contains('كافي') || clean.contains('مقه')) {
       return ServiceCategory.cafes;
+    }
+    if (clean.contains('معلم') ||
+        clean.contains('معالم') ||
+        clean.contains('مكان') ||
+        clean.contains('أماكن') ||
+        clean.contains('اماكن') ||
+        clean.contains('مسجد')) {
+      return ServiceCategory.places;
     }
     return ServiceCategory.government;
   }
@@ -142,6 +348,8 @@ class ServiceItem {
 
   String get dialablePhone => phone.replaceAll(RegExp(r'[^0-9+]'), '');
 
+  bool get hasPhone => dialablePhone.isNotEmpty;
+
   String get cleanWhatsapp {
     var digits = whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('01') && digits.length == 11) {
@@ -153,9 +361,9 @@ class ServiceItem {
   String get shareSummary {
     final buffer = StringBuffer()
       ..writeln(name)
-      ..writeln('القسم: ${category.title} — $subcategory')
-      ..writeln('الهاتف: $phone')
-      ..writeln('العنوان: $area');
+      ..writeln('القسم: ${category.title} — $subcategory');
+    if (hasPhone) buffer.writeln('الهاتف: $phone');
+    buffer.writeln('العنوان: $area');
     if (hours.trim().isNotEmpty) buffer.writeln('المواعيد: $hours');
     if (notes.trim().isNotEmpty) buffer.writeln('ملاحظات: $notes');
     buffer.write('— تطبيق دليل عزبة البرج');
@@ -304,8 +512,7 @@ List<ServiceItem> parseServicesCsv(String rawCsv) {
   for (var r = 1; r < rows.length; r++) {
     final row = rows[r];
     final name = getCell(row, ['name', 'الاسم']);
-    final phone = getCell(row, ['phone', 'الهاتف', 'رقم الهاتف']);
-    if (name.isEmpty || phone.isEmpty) continue;
+    if (name.isEmpty) continue;
 
     final rawId = getCell(row, ['id', 'المعرف']);
     items.add(
@@ -314,7 +521,7 @@ List<ServiceItem> parseServicesCsv(String rawCsv) {
         'name': name,
         'category': getCell(row, ['category', 'القسم']),
         'subcategory': getCell(row, ['subcategory', 'التخصص', 'التصنيف الفرعي']),
-        'phone': phone,
+        'phone': getCell(row, ['phone', 'الهاتف', 'رقم الهاتف']),
         'whatsapp': getCell(row, ['whatsapp', 'واتساب']),
         'area': getCell(row, ['area', 'address', 'العنوان', 'المنطقة']),
         'hours': getCell(row, ['hours', 'المواعيد', 'مواعيد العمل']),

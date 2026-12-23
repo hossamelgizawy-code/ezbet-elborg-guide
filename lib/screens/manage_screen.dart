@@ -185,11 +185,9 @@ class _ManageScreenState extends State<ManageScreen> {
                           keyboardType: TextInputType.phone,
                           textDirection: TextDirection.ltr,
                           decoration: const InputDecoration(
-                            labelText: 'رقم الهاتف *',
-                            hintText: '01000000000',
+                            labelText: 'رقم الهاتف (اختياري للمعالم والأماكن)',
+                            hintText: '01000000000 أو اتركه فارغاً',
                           ),
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
                         ),
                         const SizedBox(height: 10),
                         TextFormField(

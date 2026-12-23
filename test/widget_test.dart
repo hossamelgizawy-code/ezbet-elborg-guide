@@ -44,17 +44,39 @@ void main() {
       await tester.pumpWidget(EzbetElBorgApp(controller: controller));
       await tester.pumpAndSettle();
 
-      // Home header and real Egyptian emergency hotlines
+      // Home header, emergency SOS, expanded categories, and places banner
       expect(find.text('دليل عزبة البرج'), findsOneWidget);
       expect(find.text('123'), findsWidgets);
       expect(find.text('122'), findsWidgets);
       expect(find.text('180'), findsWidgets);
+      expect(controller.allItems.length, greaterThanOrEqualTo(50));
+      expect(controller.countForCategory(ServiceCategory.marine), greaterThan(0));
+      expect(controller.countForCategory(ServiceCategory.craftsmen), greaterThan(0));
+      expect(controller.countForCategory(ServiceCategory.transport), greaterThan(0));
+      expect(controller.countForCategory(ServiceCategory.labs), greaterThan(0));
+      expect(controller.countForCategory(ServiceCategory.radiology), greaterThan(0));
+      expect(controller.countForCategory(ServiceCategory.physio), greaterThan(0));
+      expect(controller.countForCategory(ServiceCategory.sports), greaterThan(0));
+      expect(
+        controller.allItems.any((e) => e.name.contains('جمعية الصيادين')),
+        isTrue,
+      );
+
+      // Verify empty-phone landmark parses cleanly from CSV
+      final placeItems = parseServicesCsv(
+        'id,name,category,subcategory,phone,area\n'
+        'p1,طابية عرابي,places,معلم أثري,,عزبة البرج',
+      );
+      expect(placeItems, hasLength(1));
+      expect(placeItems.first.hasPhone, isFalse);
+      expect(placeItems.first.category, ServiceCategory.places);
+
       await tester.scrollUntilVisible(
-        find.text('أبرز خدمات عزبة البرج'),
+        find.text('أبرز خدمات ومعالم المدينة'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('أبرز خدمات عزبة البرج'), findsOneWidget);
+      expect(find.text('أبرز خدمات ومعالم المدينة'), findsOneWidget);
 
       // Open directory via navigation bar
       await tester.tap(find.text('الدليل'));

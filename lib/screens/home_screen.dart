@@ -24,6 +24,9 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final gridCats = ServiceCategoryMeta.homeGrid;
+    final placesCount = controller.countForCategory(ServiceCategory.places);
+    final placesColor = ServiceCategory.places.accentColor(theme.brightness);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -77,7 +80,7 @@ class HomeScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'محافظة دمياط • كل خدمات مدينتك بضغطة واحدة',
+                            'محافظة دمياط • مهن وخدمات ومعالم مدينتك',
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 12.5,
@@ -99,7 +102,6 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                // Tap-to-search bar
                 Material(
                   color: isDark ? const Color(0xFF132429) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -120,7 +122,7 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'ابحث عن طبيب، محامي، مطعم، مصلحة حكومية أو رقم...',
+                              'ابحث عن طبيب، صنايعي، صيدلية، معدية، مطعم أو مكان...',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -179,7 +181,7 @@ class HomeScreen extends StatelessWidget {
               crossAxisCount: 3,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
-              childAspectRatio: 1.25,
+              childAspectRatio: 1.32,
             ),
             itemBuilder: (context, index) {
               final item = controller.emergencyQuickList[index];
@@ -227,20 +229,20 @@ class HomeScreen extends StatelessWidget {
 
         const SizedBox(height: 22),
 
-        // Categories Grid
+        // 4x3 Balanced Categories Grid
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               Text(
-                'تصفح حسب القسم',
+                'المهن والخدمات',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const Spacer(),
               Text(
-                '${controller.allItems.length} خدمة مسجّلة',
+                '${controller.allItems.length} خدمة ومكان',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -254,15 +256,15 @@ class HomeScreen extends StatelessWidget {
           child: GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: ServiceCategory.values.length,
+            itemCount: gridCats.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.5,
+              crossAxisCount: 3,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 1.05,
             ),
             itemBuilder: (context, index) {
-              final cat = ServiceCategory.values[index];
+              final cat = gridCats[index];
               final color = cat.accentColor(theme.brightness);
               final count = controller.countForCategory(cat);
               return Card(
@@ -270,55 +272,62 @@ class HomeScreen extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onOpenCategory(cat),
                   child: Padding(
-                    padding: const EdgeInsets.all(13),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Stack(
+                          clipBehavior: Clip.none,
                           children: [
                             Container(
-                              width: 38,
-                              height: 38,
+                              width: 42,
+                              height: 42,
                               decoration: BoxDecoration(
                                 color: color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(11),
+                                borderRadius: BorderRadius.circular(13),
                               ),
-                              child: Icon(cat.icon, color: color, size: 21),
+                              child: Icon(cat.icon, color: color, size: 22),
                             ),
-                            Text(
-                              '$count',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: scheme.onSurfaceVariant,
+                            Positioned(
+                              top: -4,
+                              left: -6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.surface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant,
+                                  ),
+                                ),
+                                child: Text(
+                                  '$count',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              cat.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              cat.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 8),
+                        Text(
+                          cat.shortTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
@@ -326,6 +335,34 @@ class HomeScreen extends StatelessWidget {
                 ),
               );
             },
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // Paired bottom tiles for Cafes and Places & Landmarks (keeps grid 100% symmetrical)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: _PairedBannerCard(
+                  category: ServiceCategory.cafes,
+                  count: controller.countForCategory(ServiceCategory.cafes),
+                  color: ServiceCategory.cafes.accentColor(theme.brightness),
+                  onTap: () => onOpenCategory(ServiceCategory.cafes),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _PairedBannerCard(
+                  category: ServiceCategory.places,
+                  count: placesCount,
+                  color: placesColor,
+                  onTap: () => onOpenCategory(ServiceCategory.places),
+                ),
+              ),
+            ],
           ),
         ),
 
@@ -337,7 +374,7 @@ class HomeScreen extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                'أبرز خدمات عزبة البرج',
+                'أبرز خدمات ومعالم المدينة',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -391,5 +428,70 @@ class HomeScreen extends StatelessWidget {
       default:
         return fallback;
     }
+  }
+}
+
+class _PairedBannerCard extends StatelessWidget {
+  const _PairedBannerCard({
+    required this.category,
+    required this.count,
+    required this.color,
+    required this.onTap,
+  });
+
+  final ServiceCategory category;
+  final int count;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(category.icon, color: color, size: 20),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      category.shortTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      '$count مسجّل',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

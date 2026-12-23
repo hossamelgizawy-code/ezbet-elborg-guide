@@ -145,31 +145,60 @@ class ServiceCard extends StatelessWidget {
               // Quick Action Row
               Row(
                 children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: item.category == ServiceCategory.emergency
-                          ? scheme.error
-                          : scheme.primary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                  if (item.hasPhone)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor:
+                            item.category == ServiceCategory.emergency
+                                ? scheme.error
+                                : scheme.primary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        minimumSize: const Size(0, 36),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
-                      minimumSize: const Size(0, 36),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                      onPressed: () =>
+                          LauncherHelper.callPhone(context, item.phone),
+                      icon: const Icon(Icons.call_rounded, size: 16),
+                      label: Text(
+                        item.phone,
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    )
+                  else
+                    FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        minimumSize: const Size(0, 36),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () => LauncherHelper.openMaps(
+                        context,
+                        item.name,
+                        item.area,
+                      ),
+                      icon: const Icon(Icons.map_outlined, size: 16),
+                      label: const Text(
+                        'عرض على الخريطة',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
-                    onPressed: () => LauncherHelper.callPhone(context, item.phone),
-                    icon: const Icon(Icons.call_rounded, size: 16),
-                    label: Text(
-                      item.phone,
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
                   const Spacer(),
                   if (item.cleanWhatsapp.isNotEmpty) ...[
                     OutlinedButton.icon(
@@ -198,22 +227,40 @@ class ServiceCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  IconButton.outlined(
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(34, 34),
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  if (item.hasPhone)
+                    IconButton.outlined(
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(34, 34),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
+                      tooltip: 'نسخ الرقم',
+                      onPressed: () => LauncherHelper.copyText(
+                        context,
+                        item.phone,
+                        message: 'تم نسخ الرقم: ${item.phone}',
+                      ),
+                      icon: const Icon(Icons.copy_rounded, size: 16),
+                    )
+                  else
+                    IconButton.outlined(
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(34, 34),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      tooltip: 'نسخ البيانات',
+                      onPressed: () => LauncherHelper.copyText(
+                        context,
+                        item.shareSummary,
+                        message: 'تم نسخ بيانات المكان',
+                      ),
+                      icon: const Icon(Icons.share_rounded, size: 16),
                     ),
-                    tooltip: 'نسخ الرقم',
-                    onPressed: () => LauncherHelper.copyText(
-                      context,
-                      item.phone,
-                      message: 'تم نسخ الرقم: ${item.phone}',
-                    ),
-                    icon: const Icon(Icons.copy_rounded, size: 16),
-                  ),
                 ],
               ),
             ],
