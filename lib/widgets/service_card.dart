@@ -1,0 +1,251 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/service_item.dart';
+import '../services/launcher_helper.dart';
+
+class ServiceCard extends StatelessWidget {
+  const ServiceCard({
+    super.key,
+    required this.item,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onToggleFavorite,
+  });
+
+  final ServiceItem item;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final catColor = item.category.accentColor(theme.brightness);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Badges + Favorite button
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: catColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(item.category.icon, size: 13, color: catColor),
+                              const SizedBox(width: 4),
+                              Text(
+                                item.category.title,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: catColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (item.subcategory.isNotEmpty)
+                          Text(
+                            item.subcategory,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        if (item.is24h)
+                          _StatusChip(
+                            label: '24 ساعة',
+                            color: theme.brightness == Brightness.dark
+                                ? const Color(0xFF4ADE80)
+                                : const Color(0xFF15803D),
+                          ),
+                        if (!item.verified && !item.isCustom)
+                          _StatusChip(
+                            label: 'تجريبي',
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        if (item.verified)
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 15,
+                            color: scheme.primary,
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: isFavorite ? 'إزالة من المفضلة' : 'حفظ في المفضلة',
+                    onPressed: onToggleFavorite,
+                    icon: Icon(
+                      isFavorite
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: isFavorite
+                          ? const Color(0xFFD97706)
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                item.name,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      item.area,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 10),
+              // Quick Action Row
+              Row(
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: item.category == ServiceCategory.emergency
+                          ? scheme.error
+                          : scheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: const Size(0, 36),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () => LauncherHelper.callPhone(context, item.phone),
+                    icon: const Icon(Icons.call_rounded, size: 16),
+                    label: Text(
+                      item.phone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (item.cleanWhatsapp.isNotEmpty) ...[
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.brightness == Brightness.dark
+                            ? const Color(0xFF4ADE80)
+                            : const Color(0xFF15803D),
+                        side: BorderSide(
+                          color: (theme.brightness == Brightness.dark
+                                  ? const Color(0xFF4ADE80)
+                                  : const Color(0xFF15803D))
+                              .withValues(alpha: 0.4),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, 34),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () => LauncherHelper.openWhatsApp(
+                        context,
+                        item.cleanWhatsapp,
+                      ),
+                      icon: const Icon(Icons.chat_rounded, size: 15),
+                      label: const Text('واتساب', style: TextStyle(fontSize: 12)),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  IconButton.outlined(
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(34, 34),
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    tooltip: 'نسخ الرقم',
+                    onPressed: () => LauncherHelper.copyText(
+                      context,
+                      item.phone,
+                      message: 'تم نسخ الرقم: ${item.phone}',
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 16),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,161 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'models/service_item.dart';
+import 'screens/directory_screen.dart';
+import 'screens/favorites_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/manage_screen.dart';
+import 'state/directory_controller.dart';
+import 'theme/app_theme.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const EzbetElBorgApp());
+}
+
+class EzbetElBorgApp extends StatefulWidget {
+  const EzbetElBorgApp({super.key, this.controller});
+
+  final DirectoryController? controller;
+
+  @override
+  State<EzbetElBorgApp> createState() => _EzbetElBorgAppState();
+}
+
+class _EzbetElBorgAppState extends State<EzbetElBorgApp> {
+  late final DirectoryController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = widget.controller ?? DirectoryController();
+    if (!_controller.isLoaded) {
+      _controller.init();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller == null) {
+      _controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'دليل عزبة البرج',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('ar', 'EG'),
+          supportedLocales: const [Locale('ar', 'EG'), Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: _controller.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          home: MainShell(controller: _controller),
+        );
+      },
+    );
+  }
+}
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key, required this.controller});
+
+  final DirectoryController controller;
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _currentIndex = 0;
+  final _focusSearchNotifier = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _focusSearchNotifier.dispose();
+    super.dispose();
+  }
+
+  void _openCategory(ServiceCategory? category) {
+    widget.controller.setCategory(category);
+    setState(() => _currentIndex = 1);
+  }
+
+  void _openSearch() {
+    widget.controller.setCategory(null);
+    setState(() => _currentIndex = 1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _focusSearchNotifier.value++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    if (!c.isLoaded) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final favCount = c.favoriteIds.length;
+    return Scaffold(
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          HomeScreen(
+            controller: c,
+            onOpenCategory: _openCategory,
+            onOpenSearch: _openSearch,
+          ),
+          DirectoryScreen(
+            controller: c,
+            focusSearchNotifier: _focusSearchNotifier,
+          ),
+          FavoritesScreen(controller: c),
+          ManageScreen(controller: c),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'الرئيسية',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.list_alt_outlined),
+            selectedIcon: Icon(Icons.list_alt_rounded),
+            label: 'الدليل',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: favCount > 0,
+              label: Text('$favCount'),
+              child: const Icon(Icons.star_outline_rounded),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: favCount > 0,
+              label: Text('$favCount'),
+              child: const Icon(Icons.star_rounded),
+            ),
+            label: 'المفضلة',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.add_circle_outline_rounded),
+            selectedIcon: Icon(Icons.add_circle_rounded),
+            label: 'إدارة',
+          ),
+        ],
+      ),
+    );
+  }
+}
