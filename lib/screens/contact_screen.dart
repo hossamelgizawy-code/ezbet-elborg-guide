@@ -230,6 +230,21 @@ class _ContactScreenState extends State<ContactScreen> {
                           'للاستفسار أو إضافة نشاطك التجاري أو تصحيح/حذف أي رقم:',
                           style: TextStyle(fontSize: 13),
                         ),
+                        if (AppConfig.hasAdminPhone) ...[
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              AppConfig.adminPhone,
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         Row(
                           children: [

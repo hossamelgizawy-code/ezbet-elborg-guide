@@ -11,10 +11,10 @@ class AppConfig {
   static const String appName = 'دليل عزبة البرج';
 
   /// Owner phone number displayed in the Contact tab (e.g. '01012345678').
-  static const String adminPhone = '';
+  static const String adminPhone = '01222422455';
 
   /// Owner WhatsApp number in international format without '+' (e.g. '201012345678').
-  static const String adminWhatsApp = '';
+  static const String adminWhatsApp = '201222422455';
 
   /// Optional owner email for inquiries or removal requests.
   static const String adminEmail = '';

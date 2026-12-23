@@ -112,11 +112,14 @@ void main() {
       controller.setZone(null);
       await tester.pumpAndSettle();
 
-      // Verify owner-moderated ContactScreen tab renders cleanly
+      // Verify owner-moderated ContactScreen tab renders with live contact info
       await tester.tap(find.text('تواصل'));
       await tester.pumpAndSettle();
       expect(find.text('تواصل واقترح'), findsOneWidget);
       expect(find.text('التواصل المباشر مع الإدارة'), findsOneWidget);
+      expect(find.text('01222422455'), findsOneWidget);
+      expect(find.text('اتصال'), findsOneWidget);
+      expect(find.text('واتساب'), findsOneWidget);
     });
   });
 }
