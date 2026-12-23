@@ -74,6 +74,11 @@ class ServiceCard extends StatelessWidget {
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
+                        if (item.zone != ServiceZone.national)
+                          _StatusChip(
+                            label: item.zone.label,
+                            color: scheme.primary,
+                          ),
                         if (item.is24h)
                           _StatusChip(
                             label: '24 ساعة',

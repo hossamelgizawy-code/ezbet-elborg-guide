@@ -21,13 +21,17 @@ class LauncherHelper {
 
   static Future<void> openWhatsApp(
     BuildContext context,
-    String cleanWhatsapp,
-  ) async {
+    String cleanWhatsapp, {
+    String message = '',
+  }) async {
     if (cleanWhatsapp.isEmpty) {
       _toast(context, 'لا يوجد رقم واتساب متاح');
       return;
     }
-    final uri = Uri.parse('https://wa.me/$cleanWhatsapp');
+    final encoded = message.trim().isEmpty
+        ? ''
+        : '?text=${Uri.encodeComponent(message.trim())}';
+    final uri = Uri.parse('https://wa.me/$cleanWhatsapp$encoded');
     final ok = await _tryLaunch(uri, LaunchMode.externalApplication);
     if (!ok && context.mounted) {
       _toast(context, 'تعذّر فتح واتساب على هذا الجهاز');

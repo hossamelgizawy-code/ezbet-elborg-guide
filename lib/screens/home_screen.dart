@@ -80,10 +80,10 @@ class HomeScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'محافظة دمياط • مهن وخدمات ومعالم مدينتك',
+                            'عزبة البرج • رأس البر • الشيخ ضرغام (دمياط)',
                             style: TextStyle(
                               color: Colors.white70,
-                              fontSize: 12.5,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -134,6 +134,30 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Separate Zone / Town Selector
+                SizedBox(
+                  height: 36,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      _HeaderZonePill(
+                        label: 'الكل',
+                        selected: controller.selectedZone == null,
+                        onTap: () => controller.setZone(null),
+                      ),
+                      const SizedBox(width: 6),
+                      for (final z in ServiceZoneMeta.selectableZones) ...[
+                        _HeaderZonePill(
+                          label: '${z.label} (${controller.countForZone(z)})',
+                          selected: controller.selectedZone == z,
+                          onTap: () => controller.setZone(z),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -489,6 +513,45 @@ class _PairedBannerCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderZonePill extends StatelessWidget {
+  const _HeaderZonePill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? Colors.white
+          : Colors.white.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? AppTheme.primaryTeal : Colors.white,
+              ),
+            ),
           ),
         ),
       ),

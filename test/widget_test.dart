@@ -92,6 +92,31 @@ void main() {
       final beforeFav = controller.isFavorite('res-ayoub');
       await controller.toggleFavorite('res-ayoub');
       expect(controller.isFavorite('res-ayoub'), isNot(beforeFav));
+
+      // Verify 3-zone counts & separate town filtering (national hotlines remain visible)
+      expect(controller.allItems.length, greaterThanOrEqualTo(60));
+      expect(controller.countForZone(ServiceZone.rasElBar), greaterThanOrEqualTo(8));
+      expect(controller.countForZone(ServiceZone.sheikhDorgham), greaterThanOrEqualTo(2));
+
+      controller.setSearchQuery('');
+      controller.setZone(ServiceZone.rasElBar);
+      await tester.pumpAndSettle();
+      expect(
+        controller.filteredItems.any((e) => e.name.contains('اللسان')),
+        isTrue,
+      );
+      expect(
+        controller.filteredItems.any((e) => e.zone == ServiceZone.sheikhDorgham),
+        isFalse,
+      );
+      controller.setZone(null);
+      await tester.pumpAndSettle();
+
+      // Verify owner-moderated ContactScreen tab renders cleanly
+      await tester.tap(find.text('تواصل'));
+      await tester.pumpAndSettle();
+      expect(find.text('تواصل واقترح'), findsOneWidget);
+      expect(find.text('التواصل المباشر مع الإدارة'), findsOneWidget);
     });
   });
 }

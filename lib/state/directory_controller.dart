@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/app_config.dart';
 import '../models/service_item.dart';
 
 class DirectoryController extends ChangeNotifier {
@@ -29,6 +30,7 @@ class DirectoryController extends ChangeNotifier {
 
   // Filters
   String _searchQuery = '';
+  ServiceZone? _selectedZone;
   ServiceCategory? _selectedCategory;
   String _selectedSubcategory = 'all';
   bool _only24h = false;
@@ -37,11 +39,13 @@ class DirectoryController extends ChangeNotifier {
   bool get isLoaded => _isLoaded;
   bool get isSyncing => _isSyncing;
   bool get isDarkMode => _isDarkMode;
-  String get sheetUrl => _sheetUrl;
+  String get sheetUrl =>
+      _sheetUrl.isNotEmpty ? _sheetUrl : AppConfig.officialSheetCsvUrl;
   String get lastSyncText => _lastSyncText;
   String get syncError => _syncError;
 
   String get searchQuery => _searchQuery;
+  ServiceZone? get selectedZone => _selectedZone;
   ServiceCategory? get selectedCategory => _selectedCategory;
   String get selectedSubcategory => _selectedSubcategory;
   bool get only24h => _only24h;
@@ -50,11 +54,20 @@ class DirectoryController extends ChangeNotifier {
   List<ServiceItem> get customItems => List.unmodifiable(_customItems);
   Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
 
-  /// All available services: user custom additions + either synced Google Sheet
-  /// items (when available) or the bundled offline Ezbet El-Borg dataset.
+  /// All available services: owner-managed synced Google Sheet items (when
+  /// available) or bundled offline data, plus any local owner-preview entries.
   List<ServiceItem> get allItems {
     final source = _syncedItems.isNotEmpty ? _syncedItems : _baseItems;
     return [..._customItems, ...source];
+  }
+
+  /// Items visible in the currently selected zone (national hotlines always show).
+  List<ServiceItem> get zoneItems {
+    final z = _selectedZone;
+    if (z == null) return allItems;
+    return allItems
+        .where((i) => i.zone == z || i.zone == ServiceZone.national)
+        .toList();
   }
 
   List<ServiceItem> get emergencyQuickList => allItems
@@ -62,7 +75,7 @@ class DirectoryController extends ChangeNotifier {
       .take(6)
       .toList();
 
-  List<ServiceItem> get featuredItems => allItems
+  List<ServiceItem> get featuredItems => zoneItems
       .where((i) => i.featured || i.isCustom)
       .take(6)
       .toList();
@@ -71,12 +84,15 @@ class DirectoryController extends ChangeNotifier {
       allItems.where((i) => _favoriteIds.contains(i.id)).toList();
 
   int countForCategory(ServiceCategory cat) =>
-      allItems.where((i) => i.category == cat).length;
+      zoneItems.where((i) => i.category == cat).length;
+
+  int countForZone(ServiceZone zone) =>
+      allItems.where((i) => i.zone == zone).length;
 
   List<String> get availableSubcategories {
     final cat = _selectedCategory;
     if (cat == null) return const [];
-    final subs = allItems
+    final subs = zoneItems
         .where((i) => i.category == cat && i.subcategory.isNotEmpty)
         .map((i) => i.subcategory)
         .toSet()
@@ -87,7 +103,7 @@ class DirectoryController extends ChangeNotifier {
 
   List<ServiceItem> get filteredItems {
     final q = normalizeArabic(_searchQuery);
-    return allItems.where((item) {
+    return zoneItems.where((item) {
       if (_selectedCategory != null && item.category != _selectedCategory) {
         return false;
       }
@@ -103,6 +119,7 @@ class DirectoryController extends ChangeNotifier {
             item.name,
             item.category.title,
             item.subcategory,
+            item.zone.label,
             item.area,
             item.phone,
             item.notes,
@@ -130,7 +147,7 @@ class DirectoryController extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     _isDarkMode = prefs.getBool(_kDarkModeKey) ?? false;
-    _sheetUrl = prefs.getString(_kSheetUrlKey) ?? '';
+    _sheetUrl = prefs.getString(_kSheetUrlKey) ?? AppConfig.officialSheetCsvUrl;
     _lastSyncText = prefs.getString(_kLastSyncKey) ?? '';
 
     final favList = prefs.getStringList(_kFavsKey);
@@ -164,6 +181,13 @@ class DirectoryController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setZone(ServiceZone? zone) {
+    if (_selectedZone == zone) return;
+    _selectedZone = zone;
+    _selectedSubcategory = 'all';
+    notifyListeners();
+  }
+
   void setCategory(ServiceCategory? category) {
     _selectedCategory = category;
     _selectedSubcategory = 'all';
@@ -188,6 +212,7 @@ class DirectoryController extends ChangeNotifier {
 
   void clearFilters() {
     _searchQuery = '';
+    _selectedZone = null;
     _selectedCategory = null;
     _selectedSubcategory = 'all';
     _only24h = false;

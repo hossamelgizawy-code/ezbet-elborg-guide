@@ -313,6 +313,73 @@ extension ServiceCategoryMeta on ServiceCategory {
   }
 }
 
+enum ServiceZone {
+  ezbetElBorg,
+  rasElBar,
+  sheikhDorgham,
+  national,
+}
+
+extension ServiceZoneMeta on ServiceZone {
+  String get id => name;
+
+  String get label {
+    switch (this) {
+      case ServiceZone.ezbetElBorg:
+        return 'عزبة البرج';
+      case ServiceZone.rasElBar:
+        return 'رأس البر';
+      case ServiceZone.sheikhDorgham:
+        return 'الشيخ ضرغام';
+      case ServiceZone.national:
+        return 'قومي / للكل';
+    }
+  }
+
+  /// Zones selectable as individual town/area filters in the UI.
+  static const List<ServiceZone> selectableZones = [
+    ServiceZone.ezbetElBorg,
+    ServiceZone.rasElBar,
+    ServiceZone.sheikhDorgham,
+  ];
+
+  static ServiceZone fromId(
+    String raw, {
+    String fallbackArea = '',
+    String fallbackName = '',
+    ServiceCategory? category,
+  }) {
+    final clean = raw.trim().toLowerCase();
+    for (final z in ServiceZone.values) {
+      if (z.name.toLowerCase() == clean || z.label == raw.trim()) return z;
+    }
+    if (clean.contains('راس') || clean.contains('رأس')) {
+      return ServiceZone.rasElBar;
+    }
+    if (clean.contains('ضرغام') || clean.contains('درغام')) {
+      return ServiceZone.sheikhDorgham;
+    }
+    if (clean.contains('قومي') || clean.contains('national')) {
+      return ServiceZone.national;
+    }
+    if (clean.contains('عزبه') || clean.contains('عزبة')) {
+      return ServiceZone.ezbetElBorg;
+    }
+    // Smart fallback when importing older sheets without a zone column
+    final hay = '$fallbackName $fallbackArea';
+    if (hay.contains('الشيخ ضرغام') || hay.contains('الشيخ درغام')) {
+      return ServiceZone.sheikhDorgham;
+    }
+    if (hay.contains('رأس البر') && !hay.contains('عزبة البرج')) {
+      return ServiceZone.rasElBar;
+    }
+    if (category == ServiceCategory.emergency) {
+      return ServiceZone.national;
+    }
+    return ServiceZone.ezbetElBorg;
+  }
+}
+
 class ServiceItem {
   const ServiceItem({
     required this.id,
@@ -321,6 +388,7 @@ class ServiceItem {
     required this.subcategory,
     required this.phone,
     required this.area,
+    this.zone = ServiceZone.ezbetElBorg,
     this.whatsapp = '',
     this.hours = '',
     this.notes = '',
@@ -335,6 +403,7 @@ class ServiceItem {
   final String name;
   final ServiceCategory category;
   final String subcategory;
+  final ServiceZone zone;
   final String phone;
   final String whatsapp;
   final String area;
@@ -361,6 +430,7 @@ class ServiceItem {
   String get shareSummary {
     final buffer = StringBuffer()
       ..writeln(name)
+      ..writeln('المنطقة: ${zone.label}')
       ..writeln('القسم: ${category.title} — $subcategory');
     if (hasPhone) buffer.writeln('الهاتف: $phone');
     buffer.writeln('العنوان: $area');
@@ -371,16 +441,26 @@ class ServiceItem {
   }
 
   factory ServiceItem.fromJson(Map<String, dynamic> json) {
+    final category =
+        ServiceCategoryMeta.fromId((json['category'] ?? '').toString());
+    final name = (json['name'] ?? '').toString().trim();
+    final area = (json['area'] ?? '').toString().trim();
     return ServiceItem(
       id: (json['id'] ?? '').toString().trim().isEmpty
           ? 'item-${DateTime.now().microsecondsSinceEpoch}'
           : json['id'].toString(),
-      name: (json['name'] ?? '').toString().trim(),
-      category: ServiceCategoryMeta.fromId((json['category'] ?? '').toString()),
+      name: name,
+      category: category,
       subcategory: (json['subcategory'] ?? '').toString().trim(),
+      zone: ServiceZoneMeta.fromId(
+        (json['zone'] ?? '').toString(),
+        fallbackArea: area,
+        fallbackName: name,
+        category: category,
+      ),
       phone: (json['phone'] ?? '').toString().trim(),
       whatsapp: (json['whatsapp'] ?? '').toString().trim(),
-      area: (json['area'] ?? '').toString().trim(),
+      area: area,
       hours: (json['hours'] ?? '').toString().trim(),
       notes: (json['notes'] ?? '').toString().trim(),
       is24h: _parseBool(json['is24h']),
@@ -396,6 +476,7 @@ class ServiceItem {
     'name': name,
     'category': category.id,
     'subcategory': subcategory,
+    'zone': zone.id,
     'phone': phone,
     'whatsapp': whatsapp,
     'area': area,
@@ -409,7 +490,7 @@ class ServiceItem {
   };
 
   static const String csvHeader =
-      'id,name,category,subcategory,phone,whatsapp,area,hours,is24h,verified,featured,notes';
+      'id,name,category,subcategory,zone,phone,whatsapp,area,hours,is24h,verified,featured,notes';
 
   String toCsvRow() {
     String q(String v) => '"${v.replaceAll('"', '""')}"';
@@ -418,6 +499,7 @@ class ServiceItem {
       q(name),
       q(category.id),
       q(subcategory),
+      q(zone.id),
       q(phone),
       q(whatsapp),
       q(area),
@@ -521,6 +603,7 @@ List<ServiceItem> parseServicesCsv(String rawCsv) {
         'name': name,
         'category': getCell(row, ['category', 'القسم']),
         'subcategory': getCell(row, ['subcategory', 'التخصص', 'التصنيف الفرعي']),
+        'zone': getCell(row, ['zone', 'city', 'المدينة']),
         'phone': getCell(row, ['phone', 'الهاتف', 'رقم الهاتف']),
         'whatsapp': getCell(row, ['whatsapp', 'واتساب']),
         'area': getCell(row, ['area', 'address', 'العنوان', 'المنطقة']),

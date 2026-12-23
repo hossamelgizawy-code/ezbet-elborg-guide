@@ -82,6 +82,17 @@ class _ServiceDetailContent extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         labelStyle: const TextStyle(fontSize: 12),
                       ),
+                    if (item.zone != ServiceZone.national)
+                      Chip(
+                        avatar: Icon(
+                          Icons.location_city_rounded,
+                          size: 14,
+                          color: scheme.primary,
+                        ),
+                        label: Text(item.zone.label),
+                        visualDensity: VisualDensity.compact,
+                        labelStyle: const TextStyle(fontSize: 12),
+                      ),
                     if (item.verified)
                       Chip(
                         avatar: Icon(

@@ -101,6 +101,32 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
+                  // Zone / town filter chips
+                  SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('كل المناطق'),
+                          selected: c.selectedZone == null,
+                          onSelected: (_) => c.setZone(null),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const SizedBox(width: 6),
+                        for (final z in ServiceZoneMeta.selectableZones) ...[
+                          ChoiceChip(
+                            label: Text(z.label),
+                            selected: c.selectedZone == z,
+                            onSelected: (_) => c.setZone(z),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   // Category filter chips
                   SizedBox(
                     height: 38,

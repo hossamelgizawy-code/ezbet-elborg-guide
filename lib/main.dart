@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'models/service_item.dart';
+import 'screens/contact_screen.dart';
 import 'screens/directory_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/manage_screen.dart';
 import 'state/directory_controller.dart';
 import 'theme/app_theme.dart';
 
@@ -119,7 +119,7 @@ class _MainShellState extends State<MainShell> {
             focusSearchNotifier: _focusSearchNotifier,
           ),
           FavoritesScreen(controller: c),
-          ManageScreen(controller: c),
+          ContactScreen(controller: c),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -150,9 +150,9 @@ class _MainShellState extends State<MainShell> {
             label: 'المفضلة',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.add_circle_outline_rounded),
-            selectedIcon: Icon(Icons.add_circle_rounded),
-            label: 'إدارة',
+            icon: Icon(Icons.support_agent_outlined),
+            selectedIcon: Icon(Icons.support_agent_rounded),
+            label: 'تواصل',
           ),
         ],
       ),
