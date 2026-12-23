@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -44,10 +44,24 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Rename APK for direct download
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/ezbet-elborg-guide.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ezbet-elborg-guide-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/ezbet-elborg-guide.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish direct APK download on GitHub Releases
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release create v1.0.0 --title "دليل عزبة البرج — v1.0.0" --notes "النسخة الكاملة الأولى من تطبيق دليل عزبة البرج (ورأس البر والشيخ ضرغام) للأندرويد. اضغط على ملف ezbet-elborg-guide.apk بالأسفل للتحميل المباشر والتثبيت."
+          fi
+          gh release upload v1.0.0 build/app/outputs/flutter-apk/ezbet-elborg-guide.apk --clobber
+          gh release edit v1.0.0 --latest --notes "أحدث نسخة جاهزة من تطبيق دليل عزبة البرج (ورأس البر والشيخ ضرغام) للأندرويد. اضغط على ezbet-elborg-guide.apk للتحميل المباشر بدون فك ضغط."
