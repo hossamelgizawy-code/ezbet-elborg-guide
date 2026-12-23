@@ -6,6 +6,7 @@ import '../models/news_item.dart';
 import '../models/service_item.dart';
 import '../services/launcher_helper.dart';
 import '../state/directory_controller.dart';
+import 'entity_avatar.dart';
 import 'news_editor_sheet.dart';
 
 /// Compact rotating news/offers ticker strip placed just above the NavigationBar.
@@ -66,6 +67,16 @@ class _NewsTickerBarState extends State<NewsTickerBar> {
           ),
           child: Row(
             children: [
+              if (current.imageUrl.trim().isNotEmpty) ...[
+                EntityAvatar(
+                  imageUrl: current.imageUrl,
+                  fallbackIcon: current.type.icon,
+                  accentColor: badgeColor,
+                  size: 24,
+                  borderRadius: 6,
+                ),
+                const SizedBox(width: 6),
+              ],
               // Animated type badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -217,12 +228,29 @@ Future<void> showNewsDetailSheet(
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
-                item.title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  height: 1.4,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (item.imageUrl.trim().isNotEmpty) ...[
+                    EntityAvatar(
+                      imageUrl: item.imageUrl,
+                      fallbackIcon: item.type.icon,
+                      accentColor: badgeColor,
+                      size: 60,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               if (item.body.isNotEmpty) ...[
                 const SizedBox(height: 10),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
 import '../state/directory_controller.dart';
+import 'image_input_field.dart';
 
 Future<bool> showServiceEditorSheet(
   BuildContext context, {
@@ -101,6 +102,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
   late bool _is24h;
   late bool _verified;
   late bool _featured;
+  late String _imageUrl;
   bool _saving = false;
   String _error = '';
 
@@ -124,6 +126,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
     _is24h = e?.is24h ?? false;
     _verified = e?.verified ?? true;
     _featured = e?.featured ?? false;
+    _imageUrl = e?.imageUrl ?? '';
   }
 
   @override
@@ -162,6 +165,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
       is24h: _is24h,
       verified: _verified,
       featured: _featured,
+      imageUrl: _imageUrl,
       isSynced: true,
     );
 
@@ -226,6 +230,14 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                ImageInputField(
+                  initialUrl: _imageUrl,
+                  fallbackIcon: _category.icon,
+                  accentColor: _category.accentColor(theme.brightness),
+                  label: 'لوجو أو صورة النشاط / الشخص (اختياري)',
+                  onChanged: (v) => _imageUrl = v,
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _nameCtrl,
                   maxLength: 150,

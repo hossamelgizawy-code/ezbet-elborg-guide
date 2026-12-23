@@ -395,6 +395,7 @@ class ServiceItem {
     this.is24h = false,
     this.verified = false,
     this.featured = false,
+    this.imageUrl = '',
     this.isCustom = false,
     this.isSynced = false,
   });
@@ -412,6 +413,7 @@ class ServiceItem {
   final bool is24h;
   final bool verified;
   final bool featured;
+  final String imageUrl;
   final bool isCustom;
   final bool isSynced;
 
@@ -466,6 +468,7 @@ class ServiceItem {
       is24h: _parseBool(json['is24h']),
       verified: _parseBool(json['verified']),
       featured: _parseBool(json['featured']),
+      imageUrl: (json['imageUrl'] ?? '').toString().trim(),
       isCustom: _parseBool(json['isCustom']),
       isSynced: _parseBool(json['isSynced']),
     );
@@ -485,6 +488,7 @@ class ServiceItem {
     'is24h': is24h,
     'verified': verified,
     'featured': featured,
+    'imageUrl': imageUrl,
     'isCustom': isCustom,
     'isSynced': isSynced,
   };
@@ -505,6 +509,7 @@ class ServiceItem {
     'is24h': is24h,
     'verified': verified,
     'featured': featured,
+    'imageUrl': imageUrl,
     'updatedAt':
         updatedAtIso ?? DateTime.now().toUtc().toIso8601String(),
   };
@@ -523,6 +528,7 @@ class ServiceItem {
     bool? is24h,
     bool? verified,
     bool? featured,
+    String? imageUrl,
     bool? isCustom,
     bool? isSynced,
   }) {
@@ -540,6 +546,7 @@ class ServiceItem {
       is24h: is24h ?? this.is24h,
       verified: verified ?? this.verified,
       featured: featured ?? this.featured,
+      imageUrl: imageUrl ?? this.imageUrl,
       isCustom: isCustom ?? this.isCustom,
       isSynced: isSynced ?? this.isSynced,
     );

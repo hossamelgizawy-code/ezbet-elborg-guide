@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/service_item.dart';
 import '../services/launcher_helper.dart';
 import '../state/directory_controller.dart';
+import 'entity_avatar.dart';
 import 'service_editor_sheet.dart';
 
 Future<void> showServiceDetailSheet(
@@ -134,11 +135,28 @@ class _ServiceDetailContent extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  item.name,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (item.imageUrl.trim().isNotEmpty) ...[
+                      EntityAvatar(
+                        imageUrl: item.imageUrl,
+                        fallbackIcon: item.category.icon,
+                        accentColor: catColor,
+                        size: 60,
+                        borderRadius: 14,
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Text(
+                        item.name,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 Container(

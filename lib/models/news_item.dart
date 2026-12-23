@@ -71,6 +71,7 @@ class NewsItem {
     required this.zone,
     this.phone = '',
     this.whatsapp = '',
+    this.imageUrl = '',
     this.active = true,
     required this.createdAt,
   });
@@ -82,6 +83,7 @@ class NewsItem {
   final ServiceZone zone;
   final String phone;
   final String whatsapp;
+  final String imageUrl;
   final bool active;
   final String createdAt;
 
@@ -107,6 +109,7 @@ class NewsItem {
       zone: ServiceZoneMeta.fromId((json['zone'] ?? 'national').toString()),
       phone: (json['phone'] ?? '').toString().trim(),
       whatsapp: (json['whatsapp'] ?? '').toString().trim(),
+      imageUrl: (json['imageUrl'] ?? '').toString().trim(),
       active: json['active'] is bool ? json['active'] as bool : true,
       createdAt: (json['createdAt'] ?? '').toString().trim().isEmpty
           ? DateTime.now().toUtc().toIso8601String()
@@ -122,6 +125,7 @@ class NewsItem {
     'zone': zone.id,
     'phone': phone,
     'whatsapp': whatsapp,
+    'imageUrl': imageUrl,
     'active': active,
     'createdAt': createdAt,
   };
@@ -135,6 +139,7 @@ class NewsItem {
     'zone': zone.id,
     'phone': phone,
     'whatsapp': whatsapp,
+    'imageUrl': imageUrl,
     'active': active,
     'createdAt': createdAt,
     'updatedAt': updatedAtIso ?? DateTime.now().toUtc().toIso8601String(),
@@ -148,6 +153,7 @@ class NewsItem {
     ServiceZone? zone,
     String? phone,
     String? whatsapp,
+    String? imageUrl,
     bool? active,
     String? createdAt,
   }) {
@@ -159,6 +165,7 @@ class NewsItem {
       zone: zone ?? this.zone,
       phone: phone ?? this.phone,
       whatsapp: whatsapp ?? this.whatsapp,
+      imageUrl: imageUrl ?? this.imageUrl,
       active: active ?? this.active,
       createdAt: createdAt ?? this.createdAt,
     );

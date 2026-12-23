@@ -4,6 +4,7 @@ import '../models/news_item.dart';
 import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
 import '../state/directory_controller.dart';
+import 'image_input_field.dart';
 
 /// Opens a sheet for the owner to add, edit, toggle, or delete ticker news/offers.
 Future<void> showNewsManagerSheet(
@@ -221,6 +222,7 @@ class _NewsEditorContentState extends State<_NewsEditorContent> {
   late NewsType _type;
   late ServiceZone _zone;
   late bool _active;
+  late String _imageUrl;
   bool _saving = false;
   String _error = '';
 
@@ -237,6 +239,7 @@ class _NewsEditorContentState extends State<_NewsEditorContent> {
     _type = e?.type ?? NewsType.opening;
     _zone = e?.zone ?? ServiceZone.ezbetElBorg;
     _active = e?.active ?? true;
+    _imageUrl = e?.imageUrl ?? '';
   }
 
   @override
@@ -264,6 +267,7 @@ class _NewsEditorContentState extends State<_NewsEditorContent> {
       zone: _zone,
       phone: _phoneCtrl.text.trim(),
       whatsapp: _waCtrl.text.trim(),
+      imageUrl: _imageUrl,
       active: _active,
       createdAt: widget.existing?.createdAt ?? nowIso,
     );
@@ -312,6 +316,14 @@ class _NewsEditorContentState extends State<_NewsEditorContent> {
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
+                ),
+                const SizedBox(height: 12),
+                ImageInputField(
+                  initialUrl: _imageUrl,
+                  fallbackIcon: _type.icon,
+                  accentColor: _type.badgeColor(theme.brightness),
+                  label: 'صورة أو لوجو المعلن / الافتتاح (اختياري)',
+                  onChanged: (v) => _imageUrl = v,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

@@ -125,6 +125,20 @@ service cloud.firestore {
         || (data.updatedAt is timestamp);
     }
 
+    function isValidImageUrl(data) {
+      return !('imageUrl' in data)
+        || (
+          data.imageUrl is string
+          && data.imageUrl.size() <= 120000
+          && (
+            data.imageUrl == ''
+            || data.imageUrl.matches('^https://.*')
+            || data.imageUrl.matches('^http://.*')
+            || data.imageUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+          )
+        );
+    }
+
     function isValidServiceItem(data, serviceId) {
       return hasRequiredFields(data, [
           'id',
@@ -155,6 +169,7 @@ service cloud.firestore {
           'is24h',
           'verified',
           'featured',
+          'imageUrl',
           'updatedAt'
         ])
         && data.id is string
@@ -181,6 +196,7 @@ service cloud.firestore {
         && data.is24h is bool
         && data.verified is bool
         && data.featured is bool
+        && isValidImageUrl(data)
         && isValidUpdatedAt(data);
     }
 
@@ -204,6 +220,7 @@ service cloud.firestore {
           'zone',
           'phone',
           'whatsapp',
+          'imageUrl',
           'active',
           'createdAt',
           'updatedAt'
@@ -223,6 +240,7 @@ service cloud.firestore {
         && data.phone.size() <= 40
         && data.whatsapp is string
         && data.whatsapp.size() <= 40
+        && isValidImageUrl(data)
         && data.active is bool
         && data.createdAt is string
         && data.createdAt.size() > 0

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/service_item.dart';
 import '../services/launcher_helper.dart';
+import 'entity_avatar.dart';
 
 class ServiceCard extends StatelessWidget {
   const ServiceCard({
@@ -142,30 +143,52 @@ class ServiceCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(
-                item.name,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-              ),
-              const SizedBox(height: 4),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.location_on_outlined,
-                    size: 14,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
+                  if (item.imageUrl.trim().isNotEmpty) ...[
+                    EntityAvatar(
+                      imageUrl: item.imageUrl,
+                      fallbackIcon: item.category.icon,
+                      accentColor: catColor,
+                      size: 48,
+                      borderRadius: 12,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
-                    child: Text(
-                      item.area,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              size: 14,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                item.area,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],

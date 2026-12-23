@@ -140,8 +140,9 @@ void main() {
       expect(map['id'], 'doc-1');
       expect(map['zone'], 'ezbetElBorg');
       expect(map['category'], 'pharmacies');
+      expect(map['imageUrl'], '');
       expect(map['updatedAt'], '2026-12-23T12:00:00Z');
-      expect(map.keys.length, 14);
+      expect(map.keys.length, 15);
     });
   });
 }

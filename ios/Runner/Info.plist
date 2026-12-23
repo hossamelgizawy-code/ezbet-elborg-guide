@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>دليلك</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>لاختيار صورة أو شعار النشاط أو الإعلان عند الإضافة أو التعديل بواسطة مالك التطبيق.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>
