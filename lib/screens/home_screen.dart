@@ -397,87 +397,74 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: controller.activeCustomCategories.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: 1.05,
-              ),
-              itemBuilder: (context, index) {
-                final cc = controller.activeCustomCategories[index];
-                final count = controller.countForCustomCategory(cc.id);
-                return Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onOpenCustomCategory?.call(cc.id),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Stack(
-                            clipBehavior: Clip.none,
+            child: Column(
+              children: [
+                for (var i = 0; i < controller.activeCustomCategories.length; i++) ...[
+                  () {
+                    final cc = controller.activeCustomCategories[i];
+                    final count = controller.countForCustomCategory(cc.id);
+                    return Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => onOpenCustomCategory?.call(cc.id),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
                             children: [
                               Container(
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
                                   color: cc.color.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(13),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Icon(cc.icon, color: cc.color, size: 22),
                               ),
-                              Positioned(
-                                top: -4,
-                                left: -6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: scheme.surface,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: scheme.outlineVariant,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      cc.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
-                                  ),
-                                  child: Text(
-                                    '$count',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: scheme.onSurfaceVariant,
+                                    Text(
+                                      cc.subtitle.isNotEmpty
+                                          ? '${cc.subtitle} • $count مسجّل'
+                                          : '$count مسجّل',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
+                              ),
+                              Icon(
+                                Icons.chevron_left_rounded,
+                                color: scheme.onSurfaceVariant,
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            cc.shortTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                );
-              },
+                    );
+                  }(),
+                  if (i < controller.activeCustomCategories.length - 1)
+                    const SizedBox(height: 8),
+                ],
+              ],
             ),
           ),
         ],
@@ -510,6 +497,8 @@ class HomeScreen extends StatelessWidget {
               for (final item in controller.featuredItems) ...[
                 ServiceCard(
                   item: item,
+                  customCategory:
+                      controller.customCategoryById(item.customCategoryId),
                   isFavorite: controller.isFavorite(item.id),
                   onTap: () => showServiceDetailSheet(
                     context,

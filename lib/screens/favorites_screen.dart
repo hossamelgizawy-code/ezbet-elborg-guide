@@ -120,6 +120,8 @@ class FavoritesScreen extends StatelessWidget {
                     final item = items[index];
                     return ServiceCard(
                       item: item,
+                      customCategory:
+                          controller.customCategoryById(item.customCategoryId),
                       isFavorite: true,
                       onTap: () => showServiceDetailSheet(
                         context,

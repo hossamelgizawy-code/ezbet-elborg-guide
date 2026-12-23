@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/custom_category.dart';
 import '../models/service_item.dart';
 import '../services/launcher_helper.dart';
 import 'entity_avatar.dart';
@@ -11,11 +12,13 @@ class ServiceCard extends StatelessWidget {
     required this.isFavorite,
     required this.onTap,
     required this.onToggleFavorite,
+    this.customCategory,
     this.onEdit,
     this.onDelete,
   });
 
   final ServiceItem item;
+  final CustomCategoryItem? customCategory;
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
@@ -26,7 +29,10 @@ class ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final catColor = item.category.accentColor(theme.brightness);
+    final catColor =
+        customCategory?.color ?? item.category.accentColor(theme.brightness);
+    final catIcon = customCategory?.icon ?? item.category.icon;
+    final catTitle = customCategory?.title ?? item.category.title;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -59,10 +65,10 @@ class ServiceCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(item.category.icon, size: 13, color: catColor),
+                              Icon(catIcon, size: 13, color: catColor),
                               const SizedBox(width: 4),
                               Text(
-                                item.category.title,
+                                catTitle,
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,

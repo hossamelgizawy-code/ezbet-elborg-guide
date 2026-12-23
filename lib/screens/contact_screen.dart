@@ -42,7 +42,8 @@ class _ContactScreenState extends State<ContactScreen> {
   final _detailsCtrl = TextEditingController();
 
   _RequestType _requestType = _RequestType.add;
-  ServiceCategory _selectedCat = ServiceCategory.doctors;
+  String _selectedCatKey = 'cat:${ServiceCategory.doctors.id}';
+  String _selectedCatLabel = ServiceCategory.doctors.title;
   ServiceZone _selectedZone = ServiceZone.ezbetElBorg;
 
   @override
@@ -59,7 +60,7 @@ class _ContactScreenState extends State<ContactScreen> {
       ..writeln('طلب من تطبيق ${AppConfig.appName}')
       ..writeln('نوع الطلب: ${_requestType.label}')
       ..writeln('المدينة / المنطقة: ${_selectedZone.label}')
-      ..writeln('القسم: ${_selectedCat.title}')
+      ..writeln('القسم: $_selectedCatLabel')
       ..writeln('الاسم: ${_nameCtrl.text.trim()}');
     if (_phoneCtrl.text.trim().isNotEmpty) {
       buf.writeln('الهاتف: ${_phoneCtrl.text.trim()}');
@@ -588,19 +589,42 @@ class _ContactScreenState extends State<ContactScreen> {
                           },
                         ),
                         const SizedBox(height: 10),
-                        DropdownButtonFormField<ServiceCategory>(
-                          initialValue: _selectedCat,
-                          decoration: const InputDecoration(labelText: 'القسم'),
-                          items: ServiceCategory.values
-                              .map(
-                                (cat) => DropdownMenuItem(
-                                  value: cat,
-                                  child: Text(cat.title),
-                                ),
-                              )
-                              .toList(),
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('req-cat-$_selectedCatKey-${c.activeCustomCategories.length}'),
+                          initialValue: c.activeCustomCategories
+                                      .any((cc) => 'custom:${cc.id}' == _selectedCatKey) ||
+                                  ServiceCategory.values
+                                      .any((cat) => 'cat:${cat.id}' == _selectedCatKey)
+                              ? _selectedCatKey
+                              : 'cat:${ServiceCategory.doctors.id}',
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'القسم / المجال'),
+                          items: [
+                            for (final cc in c.activeCustomCategories)
+                              DropdownMenuItem(
+                                value: 'custom:${cc.id}',
+                                child: Text(cc.title, overflow: TextOverflow.ellipsis),
+                              ),
+                            for (final cat in ServiceCategory.values)
+                              DropdownMenuItem(
+                                value: 'cat:${cat.id}',
+                                child: Text(cat.title, overflow: TextOverflow.ellipsis),
+                              ),
+                          ],
                           onChanged: (v) {
-                            if (v != null) setState(() => _selectedCat = v);
+                            if (v == null) return;
+                            setState(() {
+                              _selectedCatKey = v;
+                              if (v.startsWith('custom:')) {
+                                final id = v.substring('custom:'.length);
+                                _selectedCatLabel =
+                                    c.customCategoryById(id)?.title ?? id;
+                              } else if (v.startsWith('cat:')) {
+                                _selectedCatLabel = ServiceCategoryMeta.fromId(
+                                  v.substring('cat:'.length),
+                                ).title;
+                              }
+                            });
                           },
                         ),
                         const SizedBox(height: 10),

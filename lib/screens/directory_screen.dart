@@ -159,6 +159,15 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                           onSelected: (_) => c.setCategory(null),
                         ),
                         const SizedBox(width: 6),
+                        for (final cc in c.activeCustomCategories) ...[
+                          ChoiceChip(
+                            avatar: Icon(cc.icon, size: 16, color: cc.color),
+                            label: Text(cc.title),
+                            selected: c.selectedCustomCategoryId == cc.id,
+                            onSelected: (_) => c.setCustomCategory(cc.id),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                         for (final cat in ServiceCategory.values) ...[
                           ChoiceChip(
                             avatar: Icon(cat.icon, size: 16),
@@ -166,15 +175,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                             selected: c.selectedCustomCategoryId == null &&
                                 c.selectedCategory == cat,
                             onSelected: (_) => c.setCategory(cat),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        for (final cc in c.activeCustomCategories) ...[
-                          ChoiceChip(
-                            avatar: Icon(cc.icon, size: 16, color: cc.color),
-                            label: Text(cc.title),
-                            selected: c.selectedCustomCategoryId == cc.id,
-                            onSelected: (_) => c.setCustomCategory(cc.id),
                           ),
                           const SizedBox(width: 6),
                         ],
@@ -276,6 +276,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     final item = items[index];
                     return ServiceCard(
                       item: item,
+                      customCategory: c.customCategoryById(item.customCategoryId),
                       isFavorite: c.isFavorite(item.id),
                       onTap: () => showServiceDetailSheet(
                         context,

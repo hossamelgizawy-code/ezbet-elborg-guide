@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
 import '../state/directory_controller.dart';
+import 'category_manager_sheet.dart';
 import 'image_input_field.dart';
 import 'map_location_field.dart';
 
@@ -212,102 +213,159 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final customCats = widget.controller.allCustomCategories;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  _isEditing ? 'تعديل بيانات الخدمة' : 'إضافة خدمة جديدة للجميع',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'تُحفظ التعديلات مباشرةً في السحابة وتظهر فوراً لكل مستخدمي التطبيق.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ImageInputField(
-                  initialUrl: _imageUrl,
-                  fallbackIcon: _category.icon,
-                  accentColor: _category.accentColor(theme.brightness),
-                  label: 'لوجو أو صورة النشاط / الشخص (اختياري)',
-                  onChanged: (v) => _imageUrl = v,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _nameCtrl,
-                  maxLength: 150,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم الخدمة أو المكان *',
-                    counterText: '',
-                  ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'الاسم مطلوب' : null,
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<ServiceZone>(
-                  initialValue: _zone,
-                  decoration: const InputDecoration(labelText: 'المدينة / المنطقة'),
-                  items: ServiceZone.values
-                      .map(
-                        (z) => DropdownMenuItem(value: z, child: Text(z.label)),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => _zone = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<ServiceCategory>(
-                  initialValue: _category,
-                  decoration: const InputDecoration(labelText: 'القسم الأساسي'),
-                  items: ServiceCategory.values
-                      .map(
-                        (cat) => DropdownMenuItem(
-                          value: cat,
-                          child: Text(cat.title),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => _category = v);
-                  },
-                ),
-                if (customCats.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    initialValue: customCats.any((e) => e.id == _customCategoryId)
-                        ? _customCategoryId
-                        : '',
-                    decoration: const InputDecoration(
-                      labelText: 'أو مجال مخصص أضفته بنفسك (اختياري)',
-                    ),
-                    items: [
-                      const DropdownMenuItem(
-                        value: '',
-                        child: Text('— استخدم القسم الأساسي أعلاه —'),
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final customCats = widget.controller.allCustomCategories;
+        final hasSelectedCustom = _customCategoryId.isNotEmpty &&
+            customCats.any((e) => e.id == _customCategoryId);
+        final selectedKey = hasSelectedCustom
+            ? 'custom:$_customCategoryId'
+            : 'cat:${_category.id}';
+        final activeCustom = hasSelectedCustom
+            ? widget.controller.customCategoryById(_customCategoryId)
+            : null;
+        final previewIcon = activeCustom?.icon ?? _category.icon;
+        final previewColor =
+            activeCustom?.color ?? _category.accentColor(theme.brightness);
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      _isEditing ? 'تعديل بيانات الخدمة' : 'إضافة خدمة جديدة للجميع',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
-                      for (final cc in customCats)
-                        DropdownMenuItem(value: cc.id, child: Text(cc.title)),
-                    ],
-                    onChanged: (v) =>
-                        setState(() => _customCategoryId = v ?? ''),
-                  ),
-                ],
-                const SizedBox(height: 10),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'تُحفظ التعديلات مباشرةً في السحابة وتظهر فوراً لكل مستخدمي التطبيق.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ImageInputField(
+                      initialUrl: _imageUrl,
+                      fallbackIcon: previewIcon,
+                      accentColor: previewColor,
+                      label: 'لوجو أو صورة النشاط / الشخص (اختياري)',
+                      onChanged: (v) => _imageUrl = v,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _nameCtrl,
+                      maxLength: 150,
+                      decoration: const InputDecoration(
+                        labelText: 'اسم الخدمة أو المكان *',
+                        counterText: '',
+                      ),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? 'الاسم مطلوب' : null,
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<ServiceZone>(
+                      initialValue: _zone,
+                      decoration: const InputDecoration(
+                        labelText: 'المدينة / المنطقة',
+                      ),
+                      items: ServiceZone.values
+                          .map(
+                            (z) => DropdownMenuItem(value: z, child: Text(z.label)),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _zone = v);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('cat-$selectedKey-${customCats.length}'),
+                      initialValue: selectedKey,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'القسم / المجال *',
+                      ),
+                      items: [
+                        for (final cc in customCats)
+                          DropdownMenuItem(
+                            value: 'custom:${cc.id}',
+                            child: Row(
+                              children: [
+                                Icon(cc.icon, size: 18, color: cc.color),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    cc.title,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        for (final cat in ServiceCategory.values)
+                          DropdownMenuItem(
+                            value: 'cat:${cat.id}',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  cat.icon,
+                                  size: 18,
+                                  color: cat.accentColor(theme.brightness),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    cat.title,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                      onChanged: (val) {
+                        if (val == null) return;
+                        setState(() {
+                          if (val.startsWith('custom:')) {
+                            _customCategoryId = val.substring('custom:'.length);
+                          } else if (val.startsWith('cat:')) {
+                            _customCategoryId = '';
+                            _category = ServiceCategoryMeta.fromId(
+                              val.substring('cat:'.length),
+                            );
+                          }
+                        });
+                      },
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () => showCategoryEditorSheet(
+                          context,
+                          controller: widget.controller,
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text(
+                          'إضافة مجال أو مهنة جديدة',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                 TextFormField(
                   controller: _subCtrl,
                   maxLength: 120,
@@ -416,16 +474,18 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.cloud_upload_rounded),
-                  label: Text(
-                    _isEditing ? 'حفظ التعديلات ونشرها' : 'إضافة ونشر للجميع',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
+                      label: Text(
+                        _isEditing ? 'حفظ التعديلات ونشرها' : 'إضافة ونشر للجميع',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

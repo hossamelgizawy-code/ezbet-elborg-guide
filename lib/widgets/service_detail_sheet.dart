@@ -35,7 +35,6 @@ class _ServiceDetailContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final catColor = item.category.accentColor(theme.brightness);
 
     return ListenableBuilder(
       listenable: controller,
@@ -44,9 +43,25 @@ class _ServiceDetailContent extends StatelessWidget {
             .where((e) => e.id == item.id)
             .firstOrNull ??
             item;
+        final customCat =
+            controller.customCategoryById(currentItem.customCategoryId);
+        final catColor =
+            customCat?.color ?? currentItem.category.accentColor(theme.brightness);
+        final catIcon = customCat?.icon ?? currentItem.category.icon;
+        final catTitle = customCat?.title ?? currentItem.category.title;
         final isFav = controller.isFavorite(currentItem.id);
         final isAdmin = controller.isAdminSignedIn;
-        return _buildSheetBody(context, theme, scheme, catColor, currentItem, isFav, isAdmin);
+        return _buildSheetBody(
+          context,
+          theme,
+          scheme,
+          catColor,
+          catIcon,
+          catTitle,
+          currentItem,
+          isFav,
+          isAdmin,
+        );
       },
     );
   }
@@ -56,6 +71,8 @@ class _ServiceDetailContent extends StatelessWidget {
     ThemeData theme,
     ColorScheme scheme,
     Color catColor,
+    IconData catIcon,
+    String catTitle,
     ServiceItem item,
     bool isFav,
     bool isAdmin,
@@ -85,10 +102,10 @@ class _ServiceDetailContent extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(item.category.icon, size: 14, color: catColor),
+                          Icon(catIcon, size: 14, color: catColor),
                           const SizedBox(width: 4),
                           Text(
-                            item.category.title,
+                            catTitle,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
