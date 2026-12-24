@@ -14,6 +14,54 @@
       },
       "oauth_client": [
         {
+          "client_id": "675012859731-06gvicn81f7rla880bqcq7po5tgauk3i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ezbetelborg.ezbet_elborg_guide",
+            "certificate_hash": "404dc5ec0a799ef92eb62d0e292fbf7b89b772a2"
+          }
+        },
+        {
+          "client_id": "675012859731-24n53j7h2danut02p39mhknqbl9vlr1f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ezbetelborg.ezbet_elborg_guide",
+            "certificate_hash": "b2cf30af203a5128815c02f38feccc6c9961373a"
+          }
+        },
+        {
+          "client_id": "675012859731-33gfnb2rn9r74426a3jiqnsvpjq4m197.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ezbetelborg.ezbet_elborg_guide",
+            "certificate_hash": "824b53135352d21a553d96ff5f34c2549050ed91"
+          }
+        },
+        {
+          "client_id": "675012859731-jko9mp15dngpto32otiahnlo5u7gsomk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ezbetelborg.ezbet_elborg_guide",
+            "certificate_hash": "9cf779d376e7d33864e47a61c456e91a290e01a9"
+          }
+        },
+        {
+          "client_id": "675012859731-oncvtfkom7pcr89voq09vqesobkgkd9v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ezbetelborg.ezbet_elborg_guide",
+            "certificate_hash": "273c8c2d92a6bd9b22782b4ab40193a136ef6981"
+          }
+        },
+        {
+          "client_id": "675012859731-sird6oebv36uaaacqqb4tu6c4msr0tb3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ezbetelborg.ezbet_elborg_guide",
+            "certificate_hash": "e60a51a5d4ea4048a82210aba0a373b54154f3da"
+          }
+        },
+        {
           "client_id": "675012859731-rcv2lc4aofgr5a1abv74kjn0kgf5d0u6.apps.googleusercontent.com",
           "client_type": 3
         }
