@@ -77,10 +77,10 @@ class _ContactScreenState extends State<ContactScreen> {
   Future<void> _submitRequest() async {
     if (!_formKey.currentState!.validate()) return;
     final msg = _buildRequestMessage();
-    if (AppConfig.hasAdminWhatsApp) {
+    if (widget.controller.hasAdminWhatsApp) {
       await LauncherHelper.openWhatsApp(
         context,
-        AppConfig.adminWhatsApp,
+        widget.controller.adminWhatsApp,
         message: msg,
       );
     } else {
@@ -296,7 +296,7 @@ class _ContactScreenState extends State<ContactScreen> {
                           ),
                           icon: const Icon(Icons.badge_outlined, size: 18),
                           label: const Text(
-                            'تعديل اسم التطبيق والوصف',
+                            'تعديل الاسم ورقم التواصل',
                             style: TextStyle(fontSize: 12.5),
                           ),
                         ),
@@ -350,18 +350,17 @@ class _ContactScreenState extends State<ContactScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      if (AppConfig.hasAdminPhone ||
-                          AppConfig.hasAdminWhatsApp) ...[
+                      if (c.hasAdminPhone || c.hasAdminWhatsApp) ...[
                         const Text(
                           'للاستفسار أو إضافة نشاطك التجاري أو تصحيح/حذف أي رقم:',
                           style: TextStyle(fontSize: 13),
                         ),
-                        if (AppConfig.hasAdminPhone) ...[
+                        if (c.hasAdminPhone) ...[
                           const SizedBox(height: 6),
                           Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: Text(
-                              AppConfig.adminPhone,
+                              c.adminPhone,
                               textDirection: TextDirection.ltr,
                               style: TextStyle(
                                 fontSize: 16,
@@ -374,28 +373,27 @@ class _ContactScreenState extends State<ContactScreen> {
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            if (AppConfig.hasAdminPhone)
+                            if (c.hasAdminPhone)
                               Expanded(
                                 child: FilledButton.icon(
                                   onPressed: () => LauncherHelper.callPhone(
                                     context,
-                                    AppConfig.adminPhone,
+                                    c.adminPhone,
                                   ),
                                   icon: const Icon(Icons.call_rounded),
                                   label: const Text('اتصال'),
                                 ),
                               ),
-                            if (AppConfig.hasAdminPhone &&
-                                AppConfig.hasAdminWhatsApp)
+                            if (c.hasAdminPhone && c.hasAdminWhatsApp)
                               const SizedBox(width: 10),
-                            if (AppConfig.hasAdminWhatsApp)
+                            if (c.hasAdminWhatsApp)
                               Expanded(
                                 child: FilledButton.tonalIcon(
                                   onPressed: () => LauncherHelper.openWhatsApp(
                                     context,
-                                    AppConfig.adminWhatsApp,
+                                    c.adminWhatsApp,
                                     message:
-                                        'أهلاً، أرغب في التواصل مع إدارة ${AppConfig.appName}',
+                                        'أهلاً، أرغب في التواصل مع إدارة ${c.appName}',
                                   ),
                                   icon: const Icon(Icons.chat_rounded),
                                   label: const Text('واتساب'),

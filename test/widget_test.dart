@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ezbet_elborg_guide/main.dart';
+import 'package:ezbet_elborg_guide/models/news_item.dart';
 import 'package:ezbet_elborg_guide/models/service_item.dart';
 import 'package:ezbet_elborg_guide/state/directory_controller.dart';
 import 'package:ezbet_elborg_guide/widgets/news_ticker_bar.dart';
@@ -120,7 +121,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('تواصل واقترح'), findsOneWidget);
       expect(find.text('التواصل المباشر مع الإدارة'), findsOneWidget);
-      expect(find.text('01222422455'), findsOneWidget);
+      expect(find.text('01554440979'), findsOneWidget);
       expect(find.text('اتصال'), findsOneWidget);
       expect(find.text('واتساب'), findsOneWidget);
     });
@@ -292,5 +293,33 @@ void main() {
         expect(find.text('احجز إعلانك واتساب'), findsOneWidget);
       },
     );
+
+    test('AppDisplaySettings supports live adminPhone and Egyptian WhatsApp normalization', () {
+      const defaults = AppDisplaySettings();
+      expect(defaults.adminPhone, '01554440979');
+      expect(defaults.cleanAdminWhatsApp, '201554440979');
+
+      // Backwards compatibility when older /settings/app doc omits phone fields.
+      final legacy = AppDisplaySettings.fromJson({
+        'appName': 'دليلك',
+        'appSubtitle': 'دمياط',
+        'tickerEnabled': true,
+      });
+      expect(legacy.adminPhone, '01554440979');
+      expect(legacy.cleanAdminWhatsApp, '201554440979');
+
+      // Custom local Egyptian number auto-converts to 201... international format.
+      final custom = AppDisplaySettings.fromJson({
+        'appName': 'دليلك',
+        'appSubtitle': 'دمياط',
+        'tickerEnabled': true,
+        'adminPhone': '01099887766',
+        'adminWhatsApp': '01099887766',
+      });
+      final payload = custom.toFirestoreJson(updatedAtIso: '2026-12-24T12:00:00Z');
+      expect(payload['adminPhone'], '01099887766');
+      expect(payload['adminWhatsApp'], '201099887766');
+      expect(payload.keys.length, 6);
+    });
   });
 }

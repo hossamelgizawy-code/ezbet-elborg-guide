@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../config/app_config.dart';
 import '../models/news_item.dart';
 import '../models/service_item.dart';
 import '../services/launcher_helper.dart';
@@ -375,81 +374,85 @@ class _HousePromoCard extends StatelessWidget {
                   ),
                   Row(
                     children: [
-                      Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => LauncherHelper.openWhatsApp(
-                            context,
-                            AppConfig.adminWhatsApp,
-                            message:
-                                'السلام عليكم، أرغب في حجز مساحة إعلانية على تطبيق ${controller.appName}',
-                          ),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                      if (controller.hasAdminWhatsApp)
+                        Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => LauncherHelper.openWhatsApp(
+                              context,
+                              controller.adminWhatsApp,
+                              message:
+                                  'السلام عليكم، أرغب في حجز مساحة إعلانية على تطبيق ${controller.appName}',
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.chat_rounded,
-                                  size: 14,
-                                  color: AppTheme.primaryTeal,
-                                ),
-                                SizedBox(width: 5),
-                                Text(
-                                  'احجز إعلانك واتساب',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.chat_rounded,
+                                    size: 14,
                                     color: AppTheme.primaryTeal,
                                   ),
-                                ),
-                              ],
+                                  SizedBox(width: 5),
+                                  Text(
+                                    'احجز إعلانك واتساب',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.primaryTeal,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Material(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(10),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => LauncherHelper.callPhone(
-                            context,
-                            AppConfig.adminPhone,
-                          ),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                      if (controller.hasAdminWhatsApp &&
+                          controller.hasAdminPhone)
+                        const SizedBox(width: 8),
+                      if (controller.hasAdminPhone)
+                        Material(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => LauncherHelper.callPhone(
+                              context,
+                              controller.adminPhone,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.call_rounded,
-                                  size: 14,
-                                  color: Colors.white,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'اتصال',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.call_rounded,
+                                    size: 14,
                                     color: Colors.white,
                                   ),
-                                ),
-                              ],
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'اتصال',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ],

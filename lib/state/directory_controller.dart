@@ -73,6 +73,10 @@ class DirectoryController extends ChangeNotifier {
   String get appName => _appSettings.appName;
   String get appSubtitle => _appSettings.appSubtitle;
   bool get tickerEnabled => _appSettings.tickerEnabled;
+  String get adminPhone => _appSettings.adminPhone;
+  String get adminWhatsApp => _appSettings.cleanAdminWhatsApp;
+  bool get hasAdminPhone => _appSettings.hasAdminPhone;
+  bool get hasAdminWhatsApp => _appSettings.hasAdminWhatsApp;
 
   /// Owner-added new professions/categories (excludes `builtin-*` override docs).
   List<CustomCategoryItem> get allCustomCategories => _customCategories
@@ -162,8 +166,8 @@ class DirectoryController extends ChangeNotifier {
               'يمكنك إضافة أو إعلان افتتاح جديد أو عرض خاص عبر التواصل مع إدارة التطبيق.',
           type: NewsType.general,
           zone: ServiceZone.national,
-          phone: AppConfig.adminPhone,
-          whatsapp: AppConfig.adminWhatsApp,
+          phone: adminPhone,
+          whatsapp: adminWhatsApp,
           active: true,
           createdAt: '2026-12-23T00:00:00Z',
         ),

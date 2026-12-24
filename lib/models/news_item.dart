@@ -172,25 +172,53 @@ class NewsItem {
   }
 }
 
+String normalizeAdminWhatsApp(String raw) {
+  final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return '';
+  if (digits.startsWith('01') && digits.length == 11) {
+    return '2$digits';
+  }
+  return digits;
+}
+
 class AppDisplaySettings {
   const AppDisplaySettings({
     this.appName = AppConfig.appName,
     this.appSubtitle = AppConfig.appSubtitle,
     this.tickerEnabled = true,
+    this.adminPhone = AppConfig.adminPhone,
+    this.adminWhatsApp = AppConfig.adminWhatsApp,
   });
 
   final String appName;
   final String appSubtitle;
   final bool tickerEnabled;
+  final String adminPhone;
+  final String adminWhatsApp;
+
+  bool get hasAdminPhone =>
+      adminPhone.replaceAll(RegExp(r'[^0-9+]'), '').isNotEmpty;
+
+  String get cleanAdminWhatsApp => normalizeAdminWhatsApp(adminWhatsApp);
+
+  bool get hasAdminWhatsApp => cleanAdminWhatsApp.isNotEmpty;
 
   factory AppDisplaySettings.fromJson(Map<String, dynamic> json) {
     final name = (json['appName'] ?? '').toString().trim();
     final sub = (json['appSubtitle'] ?? '').toString().trim();
+    final phone = json.containsKey('adminPhone')
+        ? (json['adminPhone'] ?? '').toString().trim()
+        : AppConfig.adminPhone;
+    final waRaw = json.containsKey('adminWhatsApp')
+        ? (json['adminWhatsApp'] ?? '').toString().trim()
+        : AppConfig.adminWhatsApp;
     return AppDisplaySettings(
       appName: name.isEmpty ? AppConfig.appName : name,
       appSubtitle: sub.isEmpty ? AppConfig.appSubtitle : sub,
       tickerEnabled:
           json['tickerEnabled'] is bool ? json['tickerEnabled'] as bool : true,
+      adminPhone: phone,
+      adminWhatsApp: waRaw,
     );
   }
 
@@ -198,6 +226,8 @@ class AppDisplaySettings {
     'appName': appName,
     'appSubtitle': appSubtitle,
     'tickerEnabled': tickerEnabled,
+    'adminPhone': adminPhone,
+    'adminWhatsApp': adminWhatsApp,
   };
 
   /// Strict payload matching `firestore.rules` for `/settings/app`.
@@ -205,6 +235,8 @@ class AppDisplaySettings {
     'appName': appName,
     'appSubtitle': appSubtitle,
     'tickerEnabled': tickerEnabled,
+    'adminPhone': adminPhone,
+    'adminWhatsApp': cleanAdminWhatsApp,
     'updatedAt': updatedAtIso ?? DateTime.now().toUtc().toIso8601String(),
   };
 
@@ -212,11 +244,15 @@ class AppDisplaySettings {
     String? appName,
     String? appSubtitle,
     bool? tickerEnabled,
+    String? adminPhone,
+    String? adminWhatsApp,
   }) {
     return AppDisplaySettings(
       appName: appName ?? this.appName,
       appSubtitle: appSubtitle ?? this.appSubtitle,
       tickerEnabled: tickerEnabled ?? this.tickerEnabled,
+      adminPhone: adminPhone ?? this.adminPhone,
+      adminWhatsApp: adminWhatsApp ?? this.adminWhatsApp,
     );
   }
 }

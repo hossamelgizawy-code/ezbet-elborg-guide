@@ -48,6 +48,8 @@ rules_version = '2';
 //   appName: string (required, 1..40 chars)
 //   appSubtitle: string (required, 0..100 chars)
 //   tickerEnabled: bool (required)
+//   adminPhone: string (optional, 0..40 chars, digits/plus/spaces/hyphens/parens)
+//   adminWhatsApp: string (optional, 0..40 chars, digits/plus/spaces/hyphens)
 //   updatedAt: string (<= 64 chars) or timestamp (optional)
 //
 // Access Matrix:
@@ -349,6 +351,8 @@ service cloud.firestore {
           'appName',
           'appSubtitle',
           'tickerEnabled',
+          'adminPhone',
+          'adminWhatsApp',
           'updatedAt'
         ])
         && data.appName is string
@@ -357,6 +361,22 @@ service cloud.firestore {
         && data.appSubtitle is string
         && data.appSubtitle.size() <= 100
         && data.tickerEnabled is bool
+        && (
+          !('adminPhone' in data)
+          || (
+            data.adminPhone is string
+            && data.adminPhone.size() <= 40
+            && data.adminPhone.matches('^[0-9+() -]*$')
+          )
+        )
+        && (
+          !('adminWhatsApp' in data)
+          || (
+            data.adminWhatsApp is string
+            && data.adminWhatsApp.size() <= 40
+            && data.adminWhatsApp.matches('^[0-9+ -]*$')
+          )
+        )
         && isValidUpdatedAt(data);
     }
 

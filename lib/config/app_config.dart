@@ -6,11 +6,11 @@ class AppConfig {
   static const String appSubtitle =
       'عزبة البرج • رأس البر • الشيخ ضرغام (دمياط)';
 
-  /// Owner phone number displayed in the Contact tab.
-  static const String adminPhone = '01222422455';
+  /// Owner phone number displayed in the Contact tab (also editable live via Firestore).
+  static const String adminPhone = '01554440979';
 
-  /// Owner WhatsApp number in international format without '+'.
-  static const String adminWhatsApp = '20122422455';
+  /// Owner WhatsApp number in international format without '+' (also editable live via Firestore).
+  static const String adminWhatsApp = '201554440979';
 
   /// Verified Google account allowed to add / edit / delete directory entries.
   /// Enforced server-side by Cloud Firestore Security Rules (`firestore.rules`).

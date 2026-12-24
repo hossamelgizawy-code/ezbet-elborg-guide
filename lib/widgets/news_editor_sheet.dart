@@ -440,6 +440,8 @@ class _AppSettingsContentState extends State<_AppSettingsContent> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
   late final TextEditingController _subCtrl;
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _waCtrl;
   late bool _tickerEnabled;
   bool _saving = false;
   String _error = '';
@@ -450,6 +452,8 @@ class _AppSettingsContentState extends State<_AppSettingsContent> {
     final s = widget.controller.appSettings;
     _nameCtrl = TextEditingController(text: s.appName);
     _subCtrl = TextEditingController(text: s.appSubtitle);
+    _phoneCtrl = TextEditingController(text: s.adminPhone);
+    _waCtrl = TextEditingController(text: s.adminWhatsApp);
     _tickerEnabled = s.tickerEnabled;
   }
 
@@ -457,7 +461,18 @@ class _AppSettingsContentState extends State<_AppSettingsContent> {
   void dispose() {
     _nameCtrl.dispose();
     _subCtrl.dispose();
+    _phoneCtrl.dispose();
+    _waCtrl.dispose();
     super.dispose();
+  }
+
+  String? _validatePhone(String? v) {
+    final val = (v ?? '').trim();
+    if (val.isEmpty) return null;
+    if (!RegExp(r'^[0-9+() -]{5,40}$').hasMatch(val)) {
+      return 'اكتب رقم هاتف صحيح بأرقام فقط';
+    }
+    return null;
   }
 
   Future<void> _save() async {
@@ -466,12 +481,17 @@ class _AppSettingsContentState extends State<_AppSettingsContent> {
       _saving = true;
       _error = '';
     });
+    final phone = _phoneCtrl.text.trim();
+    final rawWa = _waCtrl.text.trim();
+    final normalizedWa = normalizeAdminWhatsApp(rawWa.isEmpty ? phone : rawWa);
     try {
       await widget.controller.saveAppSettingsOnline(
         AppDisplaySettings(
           appName: _nameCtrl.text.trim(),
           appSubtitle: _subCtrl.text.trim(),
           tickerEnabled: _tickerEnabled,
+          adminPhone: phone,
+          adminWhatsApp: normalizedWa,
         ),
       );
       if (!mounted) return;
@@ -480,7 +500,9 @@ class _AppSettingsContentState extends State<_AppSettingsContent> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('تم تحديث اسم التطبيق والوصف لجميع المستخدمين فوراً'),
+            content: Text(
+              'تم تحديث اسم التطبيق ورقم التواصل لجميع المستخدمين فوراً',
+            ),
           ),
         );
     } on CloudOperationException catch (e) {
@@ -510,14 +532,14 @@ class _AppSettingsContentState extends State<_AppSettingsContent> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'تعديل اسم التطبيق وإعدادات العرض',
+                  'إعدادات التطبيق ورقم التواصل',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'يُغيّر هذا الإعداد الاسم والوصف داخل التطبيق فوراً لكل المستخدمين بدون تحديث من المتجر. (أما الاسم تحت أيقونة الهاتف نفسه فيتغير عند بناء إصدار جديد فقط.)',
+                  'أي تعديل هنا (اسم التطبيق، الوصف، رقم الاتصال أو الواتساب) يظهر فوراً لكل المستخدمين بدون بناء إصدار جديد. (أما الاسم تحت أيقونة الهاتف نفسه فيتغير عند بناء إصدار جديد فقط.)',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                     height: 1.45,
@@ -541,6 +563,32 @@ class _AppSettingsContentState extends State<_AppSettingsContent> {
                   decoration: const InputDecoration(
                     labelText: 'الوصف المختصر تحت الاسم',
                   ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _phoneCtrl,
+                  maxLength: 40,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم اتصال الإدارة (للإعلانات والتواصل)',
+                    hintText: '01554440979',
+                    prefixIcon: Icon(Icons.call_rounded),
+                  ),
+                  validator: _validatePhone,
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _waCtrl,
+                  maxLength: 40,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم واتساب الإدارة (اتركه فارغاً لاستخدام نفس الرقم)',
+                    hintText: '201554440979 أو 01554440979',
+                    prefixIcon: Icon(Icons.chat_rounded),
+                  ),
+                  validator: _validatePhone,
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
