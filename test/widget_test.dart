@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ezbet_elborg_guide/main.dart';
 import 'package:ezbet_elborg_guide/models/service_item.dart';
 import 'package:ezbet_elborg_guide/state/directory_controller.dart';
+import 'package:ezbet_elborg_guide/widgets/news_ticker_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,7 +42,9 @@ void main() {
       final controller = DirectoryController();
       await controller.init(overrideAssetJson: jsonRaw);
 
-      await tester.pumpWidget(EzbetElBorgApp(controller: controller));
+      await tester.pumpWidget(
+        EzbetElBorgApp(controller: controller, tickerAutoScroll: false),
+      );
       await tester.pumpAndSettle();
 
       // Home header, emergency SOS, expanded categories, and places banner
@@ -146,5 +149,72 @@ void main() {
       expect(map['updatedAt'], '2026-12-23T12:00:00Z');
       expect(map.keys.length, 17);
     });
+
+    testWidgets(
+      'NewsTickerBar scrolls continuously left-to-right in RTL and pauses on touch',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final controller = DirectoryController();
+        await controller.init(
+          overrideAssetJson:
+              File('assets/data/services.json').readAsStringSync(),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: const SizedBox.expand(),
+                bottomNavigationBar: NewsTickerBar(
+                  controller: controller,
+                  autoScroll: true,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        // Initial layout frame measures loop width and arms ticker elapsed time.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final scrollableFinder = find.descendant(
+          of: find.byType(NewsTickerBar),
+          matching: find.byType(Scrollable),
+        );
+        expect(scrollableFinder, findsOneWidget);
+
+        final textFinder = find.textContaining('أهلاً بكم في تطبيق دليلك');
+        expect(textFinder, findsWidgets);
+        final firstText = tester.widget<Text>(textFinder.first);
+        expect(firstText.softWrap, isFalse);
+
+        // Pump several realistic animation frames (each <= 0.25s).
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        final position =
+            tester.state<ScrollableState>(scrollableFinder).position;
+        final offsetAfterScroll = position.pixels;
+        expect(offsetAfterScroll, greaterThan(0.0));
+
+        // Holding down on the ticker pauses automatic movement.
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(NewsTickerBar)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(position.pixels, equals(offsetAfterScroll));
+
+        // Releasing resumes smooth scrolling.
+        await gesture.up();
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(position.pixels, greaterThan(offsetAfterScroll));
+      },
+    );
   });
 }

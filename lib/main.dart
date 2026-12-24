@@ -29,9 +29,14 @@ Future<void> main() async {
 }
 
 class EzbetElBorgApp extends StatefulWidget {
-  const EzbetElBorgApp({super.key, this.controller});
+  const EzbetElBorgApp({
+    super.key,
+    this.controller,
+    this.tickerAutoScroll = true,
+  });
 
   final DirectoryController? controller;
+  final bool tickerAutoScroll;
 
   @override
   State<EzbetElBorgApp> createState() => _EzbetElBorgAppState();
@@ -71,7 +76,10 @@ class _EzbetElBorgAppState extends State<EzbetElBorgApp> {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: _controller.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-          home: MainShell(controller: _controller),
+          home: MainShell(
+            controller: _controller,
+            tickerAutoScroll: widget.tickerAutoScroll,
+          ),
         );
       },
     );
@@ -79,9 +87,14 @@ class _EzbetElBorgAppState extends State<EzbetElBorgApp> {
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, required this.controller});
+  const MainShell({
+    super.key,
+    required this.controller,
+    this.tickerAutoScroll = true,
+  });
 
   final DirectoryController controller;
+  final bool tickerAutoScroll;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -162,7 +175,10 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          NewsTickerBar(controller: c),
+          NewsTickerBar(
+            controller: c,
+            autoScroll: widget.tickerAutoScroll,
+          ),
           NavigationBar(
             selectedIndex: _currentIndex,
             onDestinationSelected: (idx) =>
