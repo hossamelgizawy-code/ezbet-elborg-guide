@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
@@ -74,19 +74,77 @@ class DirectoryController extends ChangeNotifier {
   String get appSubtitle => _appSettings.appSubtitle;
   bool get tickerEnabled => _appSettings.tickerEnabled;
 
-  List<CustomCategoryItem> get allCustomCategories =>
-      List.unmodifiable(_customCategories);
-  List<CustomCategoryItem> get activeCustomCategories =>
-      _customCategories.where((c) => c.active).toList(growable: false);
+  /// Owner-added new professions/categories (excludes `builtin-*` override docs).
+  List<CustomCategoryItem> get allCustomCategories => _customCategories
+      .where((c) => !isBuiltinCategoryOverrideId(c.id))
+      .toList(growable: false);
+
+  /// Visible owner-added categories shown in the home grid and dropdowns.
+  List<CustomCategoryItem> get activeCustomCategories => _customCategories
+      .where((c) => !isBuiltinCategoryOverrideId(c.id) && c.active)
+      .toList(growable: false);
 
   CustomCategoryItem? customCategoryById(String id) {
     final clean = id.trim();
-    if (clean.isEmpty) return null;
+    if (clean.isEmpty || isBuiltinCategoryOverrideId(clean)) return null;
     for (final c in _customCategories) {
       if (c.id == clean) return c;
     }
     return null;
   }
+
+  /// Optional owner override doc stored under `/categories/builtin-<cat.id>`.
+  CustomCategoryItem? builtinCategoryOverride(ServiceCategory cat) {
+    final targetId = builtinCategoryDocId(cat.id);
+    for (final c in _customCategories) {
+      if (c.id == targetId) return c;
+    }
+    return null;
+  }
+
+  String categoryTitle(ServiceCategory cat) {
+    final ov = builtinCategoryOverride(cat);
+    if (ov != null && ov.title.trim().isNotEmpty) return ov.title.trim();
+    return cat.title;
+  }
+
+  String categoryShortTitle(ServiceCategory cat) {
+    final ov = builtinCategoryOverride(cat);
+    if (ov != null && ov.shortTitle.trim().isNotEmpty) {
+      return ov.shortTitle.trim();
+    }
+    return cat.shortTitle;
+  }
+
+  String categorySubtitle(ServiceCategory cat) {
+    final ov = builtinCategoryOverride(cat);
+    if (ov != null && ov.subtitle.trim().isNotEmpty) return ov.subtitle.trim();
+    return cat.subtitle;
+  }
+
+  IconData categoryIcon(ServiceCategory cat) {
+    final ov = builtinCategoryOverride(cat);
+    if (ov != null && ov.iconKey != 'category') return ov.icon;
+    return cat.icon;
+  }
+
+  Color categoryColor(ServiceCategory cat, Brightness brightness) {
+    final ov = builtinCategoryOverride(cat);
+    if (ov != null) {
+      final defaultLightHex = colorToHex(cat.accentColor(Brightness.light));
+      if (ov.colorHex.toUpperCase() != defaultLightHex) {
+        return ov.color;
+      }
+    }
+    return cat.accentColor(brightness);
+  }
+
+  bool isBuiltinCategoryVisible(ServiceCategory cat) =>
+      builtinCategoryOverride(cat)?.active ?? true;
+
+  List<ServiceCategory> get visibleBuiltinCategories => ServiceCategory.values
+      .where(isBuiltinCategoryVisible)
+      .toList(growable: false);
 
   List<NewsItem> get allNewsItems => List.unmodifiable(_newsItems);
 
@@ -116,6 +174,25 @@ class DirectoryController extends ChangeNotifier {
     final filtered =
         active.where((n) => n.zone == z || n.zone == ServiceZone.national).toList();
     return filtered.isNotEmpty ? filtered : active;
+  }
+
+  /// Active commercial ad/offer/opening items shown in the HomeScreen banner slot.
+  /// Returns an empty list when none exist so the banner displays a house self-ad.
+  List<NewsItem> get activeAdBanners {
+    final promos = _newsItems
+        .where(
+          (n) =>
+              n.active &&
+              (n.type == NewsType.offer || n.type == NewsType.opening),
+        )
+        .toList();
+    if (promos.isEmpty) return const [];
+    final z = _selectedZone;
+    if (z == null) return promos;
+    final filtered = promos
+        .where((n) => n.zone == z || n.zone == ServiceZone.national)
+        .toList();
+    return filtered.isNotEmpty ? filtered : promos;
   }
 
   String get sheetUrl =>
@@ -220,7 +297,8 @@ class DirectoryController extends ChangeNotifier {
         final haystack = normalizeArabic(
           [
             item.name,
-            customCat?.title ?? item.category.title,
+            customCat?.title ?? categoryTitle(item.category),
+            if (customCat == null) item.category.title,
             item.subcategory,
             item.zone.label,
             item.area,

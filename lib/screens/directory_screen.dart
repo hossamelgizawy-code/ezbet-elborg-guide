@@ -168,10 +168,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                           ),
                           const SizedBox(width: 6),
                         ],
-                        for (final cat in ServiceCategory.values) ...[
+                        for (final cat in c.visibleBuiltinCategories) ...[
                           ChoiceChip(
-                            avatar: Icon(cat.icon, size: 16),
-                            label: Text(cat.title),
+                            avatar: Icon(c.categoryIcon(cat), size: 16),
+                            label: Text(c.categoryTitle(cat)),
                             selected: c.selectedCustomCategoryId == null &&
                                 c.selectedCategory == cat,
                             onSelected: (_) => c.setCategory(cat),
@@ -277,6 +277,12 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     return ServiceCard(
                       item: item,
                       customCategory: c.customCategoryById(item.customCategoryId),
+                      categoryTitle: c.categoryTitle(item.category),
+                      categoryIcon: c.categoryIcon(item.category),
+                      categoryColor: c.categoryColor(
+                        item.category,
+                        theme.brightness,
+                      ),
                       isFavorite: c.isFavorite(item.id),
                       onTap: () => showServiceDetailSheet(
                         context,

@@ -32,6 +32,24 @@ const List<String> kCustomCategoryColors = [
   '#BE185D',
 ];
 
+const String kBuiltinCategoryOverridePrefix = 'builtin-';
+
+String builtinCategoryDocId(String categoryId) =>
+    '$kBuiltinCategoryOverridePrefix$categoryId';
+
+bool isBuiltinCategoryOverrideId(String id) =>
+    id.startsWith(kBuiltinCategoryOverridePrefix);
+
+String colorToHex(Color color) {
+  final r = (color.r * 255).round().clamp(0, 255);
+  final g = (color.g * 255).round().clamp(0, 255);
+  final b = (color.b * 255).round().clamp(0, 255);
+  return '#${r.toRadixString(16).padLeft(2, '0')}'
+      '${g.toRadixString(16).padLeft(2, '0')}'
+      '${b.toRadixString(16).padLeft(2, '0')}'
+      .toUpperCase();
+}
+
 Color parseHexColor(String hex, {Color fallback = const Color(0xFF0F4C5C)}) {
   final clean = hex.trim().replaceFirst('#', '');
   if (clean.length != 6) return fallback;

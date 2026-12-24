@@ -216,5 +216,81 @@ void main() {
         expect(position.pixels, greaterThan(offsetAfterScroll));
       },
     );
+
+    testWidgets(
+      'HomeScreen shows custom categories in the same equal-size grid, supports built-in overrides, and renders ad banner slot',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2600);
+        tester.view.devicePixelRatio = 2.625;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        SharedPreferences.setMockInitialValues({
+          'dalilak_categories_v1': '['
+              '{"id":"cat-telecom","title":"خدمات الاتصالات والإنترنت","shortTitle":"اتصالات","subtitle":"انترنت","iconKey":"computer","colorHex":"#D97706","active":true,"createdAt":"2026-12-24T00:00:00Z"},'
+              '{"id":"builtin-doctors","title":"عيادات وأطباء المدينة","shortTitle":"عيادات","subtitle":"تخصصات","iconKey":"category","colorHex":"#15803D","active":true,"createdAt":"2026-12-24T00:00:00Z"}'
+              ']',
+        });
+        final controller = DirectoryController();
+        await controller.init(
+          overrideAssetJson:
+              File('assets/data/services.json').readAsStringSync(),
+        );
+
+        // Built-in override must NOT duplicate inside custom category lists.
+        expect(controller.allCustomCategories, hasLength(1));
+        expect(controller.allCustomCategories.first.id, 'cat-telecom');
+        expect(controller.categoryTitle(ServiceCategory.doctors), 'عيادات وأطباء المدينة');
+        expect(controller.categoryShortTitle(ServiceCategory.doctors), 'عيادات');
+
+        await tester.pumpWidget(
+          EzbetElBorgApp(controller: controller, tickerAutoScroll: false),
+        );
+        await tester.pumpAndSettle();
+
+        // Scroll category grid into view (so both built-in renamed tile and custom tile are built).
+        await tester.scrollUntilVisible(
+          find.text('عيادات'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        final doctorsTile = find.ancestor(
+          of: find.text('عيادات'),
+          matching: find.byType(Card),
+        ).first;
+        final scrollState =
+            tester.state<ScrollableState>(find.byType(Scrollable).first);
+        final doctorsSize = tester.getSize(doctorsTile);
+        final doctorsAbsY =
+            scrollState.position.pixels + tester.getTopLeft(doctorsTile).dy;
+
+        await tester.scrollUntilVisible(
+          find.text('اتصالات'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        final telecomTile = find.ancestor(
+          of: find.text('اتصالات'),
+          matching: find.byType(Card),
+        ).first;
+        final telecomSize = tester.getSize(telecomTile);
+        final telecomAbsY =
+            scrollState.position.pixels + tester.getTopLeft(telecomTile).dy;
+
+        expect(telecomSize.width, closeTo(doctorsSize.width, 0.5));
+        expect(telecomSize.height, closeTo(doctorsSize.height, 0.5));
+        // Custom category sits automatically after (below) built-in categories.
+        expect(telecomAbsY, greaterThan(doctorsAbsY));
+
+        // Reserved ad banner slot displays house self-ad when no sponsor ads exist.
+        await tester.scrollUntilVisible(
+          find.text('إعلانات وعروض'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('إعلانات وعروض'), findsOneWidget);
+        expect(find.text('احجز إعلانك واتساب'), findsOneWidget);
+      },
+    );
   });
 }

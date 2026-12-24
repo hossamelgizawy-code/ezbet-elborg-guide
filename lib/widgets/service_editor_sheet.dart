@@ -319,14 +319,17 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
                             child: Row(
                               children: [
                                 Icon(
-                                  cat.icon,
+                                  widget.controller.categoryIcon(cat),
                                   size: 18,
-                                  color: cat.accentColor(theme.brightness),
+                                  color: widget.controller.categoryColor(
+                                    cat,
+                                    theme.brightness,
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    cat.title,
+                                    widget.controller.categoryTitle(cat),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),

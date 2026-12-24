@@ -608,7 +608,10 @@ class _ContactScreenState extends State<ContactScreen> {
                             for (final cat in ServiceCategory.values)
                               DropdownMenuItem(
                                 value: 'cat:${cat.id}',
-                                child: Text(cat.title, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  c.categoryTitle(cat),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                           ],
                           onChanged: (v) {
@@ -620,9 +623,11 @@ class _ContactScreenState extends State<ContactScreen> {
                                 _selectedCatLabel =
                                     c.customCategoryById(id)?.title ?? id;
                               } else if (v.startsWith('cat:')) {
-                                _selectedCatLabel = ServiceCategoryMeta.fromId(
-                                  v.substring('cat:'.length),
-                                ).title;
+                                _selectedCatLabel = c.categoryTitle(
+                                  ServiceCategoryMeta.fromId(
+                                    v.substring('cat:'.length),
+                                  ),
+                                );
                               }
                             });
                           },

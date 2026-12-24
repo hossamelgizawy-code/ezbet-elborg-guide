@@ -13,12 +13,18 @@ class ServiceCard extends StatelessWidget {
     required this.onTap,
     required this.onToggleFavorite,
     this.customCategory,
+    this.categoryTitle,
+    this.categoryIcon,
+    this.categoryColor,
     this.onEdit,
     this.onDelete,
   });
 
   final ServiceItem item;
   final CustomCategoryItem? customCategory;
+  final String? categoryTitle;
+  final IconData? categoryIcon;
+  final Color? categoryColor;
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
@@ -29,10 +35,12 @@ class ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final catColor =
-        customCategory?.color ?? item.category.accentColor(theme.brightness);
-    final catIcon = customCategory?.icon ?? item.category.icon;
-    final catTitle = customCategory?.title ?? item.category.title;
+    final catColor = customCategory?.color ??
+        categoryColor ??
+        item.category.accentColor(theme.brightness);
+    final catIcon = customCategory?.icon ?? categoryIcon ?? item.category.icon;
+    final catTitle =
+        customCategory?.title ?? categoryTitle ?? item.category.title;
 
     return Card(
       clipBehavior: Clip.antiAlias,

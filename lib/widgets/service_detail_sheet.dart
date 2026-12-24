@@ -45,10 +45,12 @@ class _ServiceDetailContent extends StatelessWidget {
             item;
         final customCat =
             controller.customCategoryById(currentItem.customCategoryId);
-        final catColor =
-            customCat?.color ?? currentItem.category.accentColor(theme.brightness);
-        final catIcon = customCat?.icon ?? currentItem.category.icon;
-        final catTitle = customCat?.title ?? currentItem.category.title;
+        final catColor = customCat?.color ??
+            controller.categoryColor(currentItem.category, theme.brightness);
+        final catIcon =
+            customCat?.icon ?? controller.categoryIcon(currentItem.category);
+        final catTitle =
+            customCat?.title ?? controller.categoryTitle(currentItem.category);
         final isFav = controller.isFavorite(currentItem.id);
         final isAdmin = controller.isAdminSignedIn;
         return _buildSheetBody(

@@ -122,6 +122,12 @@ class FavoritesScreen extends StatelessWidget {
                       item: item,
                       customCategory:
                           controller.customCategoryById(item.customCategoryId),
+                      categoryTitle: controller.categoryTitle(item.category),
+                      categoryIcon: controller.categoryIcon(item.category),
+                      categoryColor: controller.categoryColor(
+                        item.category,
+                        theme.brightness,
+                      ),
                       isFavorite: true,
                       onTap: () => showServiceDetailSheet(
                         context,
