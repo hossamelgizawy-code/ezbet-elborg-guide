@@ -10,6 +10,7 @@ import 'screens/home_screen.dart';
 import 'services/cloud_directory_service.dart';
 import 'state/directory_controller.dart';
 import 'theme/app_theme.dart';
+import 'widgets/lighthouse_watermark.dart';
 import 'widgets/news_ticker_bar.dart';
 
 Future<void> main() async {
@@ -123,23 +124,39 @@ class _MainShellState extends State<MainShell> {
       );
     }
 
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final favCount = c.favoriteIds.length;
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
+      body: Stack(
         children: [
-          HomeScreen(
-            controller: c,
-            onOpenCategory: _openCategory,
-            onOpenCustomCategory: _openCustomCategory,
-            onOpenSearch: _openSearch,
+          PositionedDirectional(
+            end: -34,
+            bottom: -24,
+            child: LighthouseWatermark(
+              size: 260,
+              color: isDark ? const Color(0xFF5CC4FF) : scheme.primary,
+              opacity: isDark ? 0.055 : 0.045,
+              showLightBeams: true,
+            ),
           ),
-          DirectoryScreen(
-            controller: c,
-            focusSearchNotifier: _focusSearchNotifier,
+          IndexedStack(
+            index: _currentIndex,
+            children: [
+              HomeScreen(
+                controller: c,
+                onOpenCategory: _openCategory,
+                onOpenCustomCategory: _openCustomCategory,
+                onOpenSearch: _openSearch,
+              ),
+              DirectoryScreen(
+                controller: c,
+                focusSearchNotifier: _focusSearchNotifier,
+              ),
+              FavoritesScreen(controller: c),
+              ContactScreen(controller: c),
+            ],
           ),
-          FavoritesScreen(controller: c),
-          ContactScreen(controller: c),
         ],
       ),
       bottomNavigationBar: Column(

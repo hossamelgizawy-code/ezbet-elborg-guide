@@ -4,6 +4,7 @@ import '../models/service_item.dart';
 import '../services/launcher_helper.dart';
 import '../state/directory_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/lighthouse_watermark.dart';
 import '../widgets/service_card.dart';
 import '../widgets/service_detail_sheet.dart';
 import '../widgets/service_editor_sheet.dart';
@@ -34,41 +35,55 @@ class HomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        // Coastal Hero Header
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: isDark
-                  ? const [Color(0xFF0C4F8C), Color(0xFF092C4F)]
-                  : const [AppTheme.primaryTeal, AppTheme.primaryTealLight],
-            ),
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(26),
-            ),
+        // Coastal Hero Header with subtle vector lighthouse watermark
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(26),
           ),
-          child: SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: isDark
+                    ? const [Color(0xFF0C4F8C), Color(0xFF092C4F)]
+                    : const [AppTheme.primaryTeal, AppTheme.primaryTealLight],
+              ),
+            ),
+            child: Stack(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.location_city_rounded,
-                        color: Colors.white,
-                        size: 24,
-                      ),
-                    ),
+                const PositionedDirectional(
+                  end: -14,
+                  bottom: -18,
+                  child: LighthouseWatermark(
+                    size: 168,
+                    color: Colors.white,
+                    opacity: 0.13,
+                    showLightBeams: true,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              alignment: Alignment.center,
+                              child: const LighthouseWatermark(
+                                size: 32,
+                                color: Colors.white,
+                              ),
+                            ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -163,6 +178,10 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+        ),
               ],
             ),
           ),
