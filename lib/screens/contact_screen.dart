@@ -5,6 +5,7 @@ import '../models/service_item.dart';
 import '../services/cloud_directory_service.dart';
 import '../services/launcher_helper.dart';
 import '../state/directory_controller.dart';
+import '../widgets/admin_manager_sheet.dart';
 import '../widgets/category_manager_sheet.dart';
 import '../widgets/news_editor_sheet.dart';
 import '../widgets/service_editor_sheet.dart';
@@ -226,10 +227,12 @@ class _ContactScreenState extends State<ContactScreen> {
                               color: scheme.primary,
                             ),
                             const SizedBox(width: 8),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'وضع الإدارة المباشرة مفعّل',
-                                style: TextStyle(
+                                c.isOwnerSignedIn
+                                    ? 'وضع المالك الأساسي مفعّل'
+                                    : 'وضع المشرف مفعّل',
+                                style: const TextStyle(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -239,7 +242,9 @@ class _ContactScreenState extends State<ContactScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'حساب المالك: ${c.currentUser?.email ?? AppConfig.ownerEmail} — يمكنك تعديل أو حذف أي بطاقة مباشرةً أو إضافة خدمة جديدة الآن.',
+                          c.isOwnerSignedIn
+                              ? 'حساب المالك: ${c.currentUser?.email ?? AppConfig.ownerEmail} — لديك كامل الصلاحيات (الخدمات، الأقسام، الأخبار، الإعدادات، والمشرفين).'
+                              : 'حساب المشرف: ${c.currentUser?.email ?? ''} — يمكنك إضافة وتعديل الخدمات والأقسام والأخبار مباشرةً.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             height: 1.45,
                           ),
@@ -288,18 +293,43 @@ class _ContactScreenState extends State<ContactScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        FilledButton.tonalIcon(
-                          onPressed: () => showAppSettingsSheet(
-                            context,
-                            controller: c,
+                        if (c.isOwnerSignedIn) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.tonalIcon(
+                                  onPressed: () => showAppSettingsSheet(
+                                    context,
+                                    controller: c,
+                                  ),
+                                  icon: const Icon(Icons.badge_outlined, size: 18),
+                                  label: const Text(
+                                    'الاسم والرقم',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FilledButton.tonalIcon(
+                                  onPressed: () => showAdminManagerSheet(
+                                    context,
+                                    controller: c,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.admin_panel_settings_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text(
+                                    'إدارة المشرفين',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          icon: const Icon(Icons.badge_outlined, size: 18),
-                          label: const Text(
-                            'تعديل الاسم ورقم التواصل',
-                            style: TextStyle(fontSize: 12.5),
-                          ),
-                        ),
+                        ],
                         const SizedBox(height: 8),
                         Row(
                           children: [

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
+import '../models/admin_entry.dart';
 import '../models/custom_category.dart';
 import '../models/news_item.dart';
 import '../models/service_item.dart';
@@ -30,6 +31,8 @@ class DirectoryController extends ChangeNotifier {
   StreamSubscription<List<CustomCategoryItem>>? _catSub;
   StreamSubscription<List<NewsItem>>? _newsSub;
   StreamSubscription<AppDisplaySettings?>? _settingsSub;
+  StreamSubscription<List<AdminEntry>>? _adminsSub;
+  StreamSubscription<bool>? _selfAdminSub;
   StreamSubscription<CloudUser?>? _authSub;
 
   List<ServiceItem> _baseItems = const [];
@@ -38,10 +41,12 @@ class DirectoryController extends ChangeNotifier {
   List<ServiceItem> _customItems = const [];
   List<CustomCategoryItem> _customCategories = const [];
   List<NewsItem> _newsItems = const [];
+  List<AdminEntry> _admins = const [];
   AppDisplaySettings _appSettings = const AppDisplaySettings();
   final Set<String> _favoriteIds = {};
 
   CloudUser? _currentUser;
+  bool _isListedAdmin = false;
   bool _isLoaded = false;
   bool _isSyncing = false;
   bool _isLiveConnected = false;
@@ -67,7 +72,16 @@ class DirectoryController extends ChangeNotifier {
   bool get isAuthBusy => _isAuthBusy;
   bool get isDarkMode => _isDarkMode;
   CloudUser? get currentUser => _currentUser;
-  bool get isAdminSignedIn => _currentUser?.isOwner ?? false;
+
+  /// True strictly when signed in with the verified Super Owner account.
+  bool get isOwnerSignedIn => _currentUser?.isOwner ?? false;
+
+  /// True when signed in as the Super Owner OR an active co-admin listed in `/admins`.
+  bool get isAdminSignedIn =>
+      isOwnerSignedIn ||
+      ((_currentUser?.emailVerified ?? false) && _isListedAdmin);
+
+  List<AdminEntry> get allAdmins => List.unmodifiable(_admins);
 
   AppDisplaySettings get appSettings => _appSettings;
   String get appName => _appSettings.appName;
@@ -361,10 +375,12 @@ class DirectoryController extends ChangeNotifier {
     if (backend == null) return;
 
     _currentUser = backend.currentUser;
+    _syncAdminStreamsForUser(_currentUser);
     _authSub?.cancel();
     _authSub = backend.authStateChanges.listen(
       (user) {
         _currentUser = user;
+        _syncAdminStreamsForUser(user);
         notifyListeners();
       },
       onError: (Object err) {
@@ -584,6 +600,80 @@ class DirectoryController extends ChangeNotifier {
     await _cacheSettings(settings);
   }
 
+  void _syncAdminStreamsForUser(CloudUser? user) {
+    final backend = _cloudBackend;
+    _adminsSub?.cancel();
+    _adminsSub = null;
+    _selfAdminSub?.cancel();
+    _selfAdminSub = null;
+
+    if (backend == null || user == null || !user.emailVerified) {
+      _admins = const [];
+      _isListedAdmin = false;
+      return;
+    }
+
+    if (user.isOwner) {
+      _isListedAdmin = false;
+      _adminsSub = backend.watchAdmins().listen(
+        (list) {
+          _admins = list;
+          notifyListeners();
+        },
+        onError: (Object err) {
+          debugPrint('Admins stream error: $err');
+        },
+      );
+    } else {
+      _admins = const [];
+      _selfAdminSub = backend.watchIsListedAdmin(user.email).listen(
+        (allowed) {
+          _isListedAdmin = allowed;
+          notifyListeners();
+        },
+        onError: (Object err) {
+          debugPrint('Self admin check error: $err');
+          _isListedAdmin = false;
+          notifyListeners();
+        },
+      );
+    }
+  }
+
+  Future<void> saveAdminOnline(AdminEntry entry) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    await backend.saveAdmin(entry);
+    final cleanEmail = normalizeAdminEmail(entry.email);
+    final normalized = entry.copyWith(email: cleanEmail);
+    final idx = _admins.indexWhere((e) => e.email == cleanEmail);
+    if (idx >= 0) {
+      final updated = [..._admins];
+      updated[idx] = normalized;
+      _admins = updated;
+    } else {
+      _admins = [..._admins, normalized];
+    }
+    notifyListeners();
+  }
+
+  Future<void> deleteAdminOnline(String email) async {
+    final backend = _cloudBackend;
+    if (backend == null) {
+      throw const CloudOperationException(
+        'خدمة السحابة غير مهيأة على هذا التشغيل.',
+      );
+    }
+    final cleanEmail = normalizeAdminEmail(email);
+    await backend.deleteAdmin(cleanEmail);
+    _admins = _admins.where((e) => e.email != cleanEmail).toList();
+    notifyListeners();
+  }
+
   String _formatNow() {
     final now = DateTime.now();
     return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
@@ -596,6 +686,8 @@ class DirectoryController extends ChangeNotifier {
     _catSub?.cancel();
     _newsSub?.cancel();
     _settingsSub?.cancel();
+    _adminsSub?.cancel();
+    _selfAdminSub?.cancel();
     _authSub?.cancel();
     super.dispose();
   }

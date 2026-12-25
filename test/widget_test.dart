@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ezbet_elborg_guide/main.dart';
+import 'package:ezbet_elborg_guide/models/admin_entry.dart';
 import 'package:ezbet_elborg_guide/models/news_item.dart';
 import 'package:ezbet_elborg_guide/models/service_item.dart';
 import 'package:ezbet_elborg_guide/state/directory_controller.dart';
@@ -363,6 +364,27 @@ void main() {
       final list = [regularA, featuredNoOrder, pinnedSecond, pinnedFirst]
         ..sort(compareServiceItems);
       expect(list.map((e) => e.id).toList(), ['d', 'c', 'b', 'a']);
+    });
+
+    test('AdminEntry normalizes email and matches strict firestore.rules schema', () {
+      expect(normalizeAdminEmail('  Dalilak.App@Gmail.com  '), 'dalilak.app@gmail.com');
+      expect(isValidAdminEmail('Dalilak.App@Gmail.com'), isTrue);
+      expect(isValidAdminEmail('not-an-email'), isFalse);
+      expect(isValidAdminEmail(''), isFalse);
+
+      final entry = AdminEntry.fromJson({
+        'email': '  Dalilak.App@Gmail.COM ',
+        'label': 'إيميل التطبيق',
+        'active': true,
+        'addedAt': '2026-12-25T23:00:00Z',
+      });
+      final payload = entry.toFirestoreJson(updatedAtIso: '2026-12-25T23:05:00Z');
+      expect(payload['email'], 'dalilak.app@gmail.com');
+      expect(payload['label'], 'إيميل التطبيق');
+      expect(payload['active'], isTrue);
+      expect(payload['addedAt'], '2026-12-25T23:00:00Z');
+      expect(payload['updatedAt'], '2026-12-25T23:05:00Z');
+      expect(payload.keys.length, 5);
     });
   });
 }

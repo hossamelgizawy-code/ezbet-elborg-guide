@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
+import '../models/admin_entry.dart';
 import '../models/custom_category.dart';
 import '../models/news_item.dart';
 import '../models/service_item.dart';
@@ -36,6 +37,8 @@ abstract class CloudDirectoryBackend {
   Stream<List<CustomCategoryItem>> watchCategories();
   Stream<List<NewsItem>> watchNews();
   Stream<AppDisplaySettings?> watchAppSettings();
+  Stream<List<AdminEntry>> watchAdmins();
+  Stream<bool> watchIsListedAdmin(String email);
   Stream<CloudUser?> get authStateChanges;
   CloudUser? get currentUser;
   Future<CloudUser?> signInWithGoogle();
@@ -47,6 +50,8 @@ abstract class CloudDirectoryBackend {
   Future<void> saveNewsItem(NewsItem item);
   Future<void> deleteNewsItem(String id);
   Future<void> saveAppSettings(AppDisplaySettings settings);
+  Future<void> saveAdmin(AdminEntry entry);
+  Future<void> deleteAdmin(String email);
 }
 
 class CloudOperationException implements Exception {
@@ -76,6 +81,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
   static const String _categoriesCollection = 'categories';
   static const String _newsCollection = 'news';
   static const String _settingsCollection = 'settings';
+  static const String _adminsCollection = 'admins';
   static const String _appSettingsDoc = 'app';
 
   final FirebaseFirestore _firestore;
@@ -93,6 +99,9 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
   DocumentReference<Map<String, dynamic>> get _appSettingsRef =>
       _firestore.collection(_settingsCollection).doc(_appSettingsDoc);
 
+  CollectionReference<Map<String, dynamic>> get _adminsRef =>
+      _firestore.collection(_adminsCollection);
+
   CloudUser? _mapUser(User? user) {
     if (user == null) return null;
     return CloudUser(
@@ -107,7 +116,16 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
     final user = currentUser;
     if (user == null || !user.isOwner) {
       throw const CloudOperationException(
-        'يلزم تسجيل الدخول بحساب المالك لإجراء هذا التعديل.',
+        'هذا الإجراء مخصص لحساب المالك الأساسي فقط.',
+      );
+    }
+  }
+
+  void _requireVerifiedUser() {
+    final user = currentUser;
+    if (user == null || !user.emailVerified) {
+      throw const CloudOperationException(
+        'يلزم تسجيل الدخول بحساب المالك أو أحد المشرفين المعتمدين لإجراء هذا التعديل.',
       );
     }
   }
@@ -191,6 +209,30 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
   }
 
   @override
+  Stream<List<AdminEntry>> watchAdmins() {
+    return _adminsRef.snapshots().map((snapshot) {
+      final list = <AdminEntry>[];
+      for (final doc in snapshot.docs) {
+        final data = Map<String, dynamic>.from(doc.data());
+        data['email'] = doc.id;
+        list.add(AdminEntry.fromJson(data));
+      }
+      list.sort((a, b) => a.addedAt.compareTo(b.addedAt));
+      return list;
+    });
+  }
+
+  @override
+  Stream<bool> watchIsListedAdmin(String email) {
+    final clean = normalizeAdminEmail(email);
+    if (clean.isEmpty) return Stream.value(false);
+    return _adminsRef.doc(clean).snapshots().map((snap) {
+      final data = snap.data();
+      return snap.exists && data != null && data['active'] == true;
+    });
+  }
+
+  @override
   Future<List<ServiceItem>> fetchServices() async {
     try {
       final snap = await _servicesRef.get(
@@ -228,10 +270,29 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       final user = _mapUser(cred.user);
       if (user == null) return null;
       if (!user.isOwner) {
-        await _auth.signOut();
-        throw const CloudOperationException(
-          'هذا الحساب غير مصرح له بإدارة الدليل. تسجيل الدخول مخصص لحساب مالك التطبيق فقط.',
-        );
+        final cleanEmail = normalizeAdminEmail(user.email);
+        bool allowed = false;
+        if (user.emailVerified && cleanEmail.isNotEmpty) {
+          try {
+            final snap = await _adminsRef
+                .doc(cleanEmail)
+                .get(const GetOptions(source: Source.server));
+            allowed = snap.exists && snap.data()?['active'] == true;
+          } on FirebaseException catch (e) {
+            _logFirestoreError(
+              error: e,
+              operationType: 'get',
+              path: '$_adminsCollection/$cleanEmail',
+            );
+            allowed = false;
+          }
+        }
+        if (!allowed) {
+          await _auth.signOut();
+          throw CloudOperationException(
+            'الحساب (${user.email}) غير مصرح له بإدارة الدليل. تسجيل الدخول مخصص للمالك أو المشرفين المعتمدين فقط.',
+          );
+        }
       }
       return user;
     } on CloudOperationException {
@@ -259,7 +320,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
 
   @override
   Future<void> saveService(ServiceItem item) async {
-    _requireOwner();
+    _requireVerifiedUser();
     final cleanId = item.id.trim();
     final path = '$_servicesCollection/$cleanId';
     try {
@@ -269,7 +330,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       _logFirestoreError(error: e, operationType: 'write', path: path);
       if (e.code == 'permission-denied') {
         throw const CloudOperationException(
-          'تم رفض الصلاحية من خادم الأمان. تأكد من تسجيل الدخول بحساب المالك وتوافق الحقول.',
+          'تم رفض الصلاحية من خادم الأمان. تأكد أن حسابك مفعّل كمالك أو مشرف.',
         );
       }
       throw const CloudOperationException(
@@ -280,7 +341,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
 
   @override
   Future<void> deleteService(String id) async {
-    _requireOwner();
+    _requireVerifiedUser();
     final cleanId = id.trim();
     final path = '$_servicesCollection/$cleanId';
     try {
@@ -289,7 +350,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       _logFirestoreError(error: e, operationType: 'delete', path: path);
       if (e.code == 'permission-denied') {
         throw const CloudOperationException(
-          'تم رفض صلاحية الحذف. تأكد من تسجيل الدخول بحساب المالك.',
+          'تم رفض صلاحية الحذف. تأكد أن حسابك مفعّل كمالك أو مشرف.',
         );
       }
       throw const CloudOperationException(
@@ -300,7 +361,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
 
   @override
   Future<void> saveCustomCategory(CustomCategoryItem item) async {
-    _requireOwner();
+    _requireVerifiedUser();
     final cleanId = item.id.trim();
     final path = '$_categoriesCollection/$cleanId';
     try {
@@ -309,14 +370,14 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
     } on FirebaseException catch (e) {
       _logFirestoreError(error: e, operationType: 'write', path: path);
       throw const CloudOperationException(
-        'تعذّر حفظ القسم الجديد على السحابة. تحقق من الإنترنت.',
+        'تعذّر حفظ القسم على السحابة. تحقق من الإنترنت وصلاحية الحساب.',
       );
     }
   }
 
   @override
   Future<void> deleteCustomCategory(String id) async {
-    _requireOwner();
+    _requireVerifiedUser();
     final cleanId = id.trim();
     final path = '$_categoriesCollection/$cleanId';
     try {
@@ -324,14 +385,14 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
     } on FirebaseException catch (e) {
       _logFirestoreError(error: e, operationType: 'delete', path: path);
       throw const CloudOperationException(
-        'تعذّر حذف القسم من السحابة. تحقق من الإنترنت.',
+        'تعذّر حذف القسم من السحابة. تحقق من الإنترنت وصلاحية الحساب.',
       );
     }
   }
 
   @override
   Future<void> saveNewsItem(NewsItem item) async {
-    _requireOwner();
+    _requireVerifiedUser();
     final cleanId = item.id.trim();
     final path = '$_newsCollection/$cleanId';
     try {
@@ -347,7 +408,7 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
 
   @override
   Future<void> deleteNewsItem(String id) async {
-    _requireOwner();
+    _requireVerifiedUser();
     final cleanId = id.trim();
     final path = '$_newsCollection/$cleanId';
     try {
@@ -370,6 +431,37 @@ class FirebaseCloudDirectoryBackend implements CloudDirectoryBackend {
       _logFirestoreError(error: e, operationType: 'write', path: path);
       throw const CloudOperationException(
         'تعذّر حفظ إعدادات التطبيق على السحابة. تحقق من الإنترنت.',
+      );
+    }
+  }
+
+  @override
+  Future<void> saveAdmin(AdminEntry entry) async {
+    _requireOwner();
+    final cleanEmail = normalizeAdminEmail(entry.email);
+    final path = '$_adminsCollection/$cleanEmail';
+    try {
+      final payload = entry.copyWith(email: cleanEmail).toFirestoreJson();
+      await _adminsRef.doc(cleanEmail).set(payload);
+    } on FirebaseException catch (e) {
+      _logFirestoreError(error: e, operationType: 'write', path: path);
+      throw const CloudOperationException(
+        'تعذّر حفظ حساب المشرف على السحابة. تأكد من صحة البريد الإلكتروني والإنترنت.',
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteAdmin(String email) async {
+    _requireOwner();
+    final cleanEmail = normalizeAdminEmail(email);
+    final path = '$_adminsCollection/$cleanEmail';
+    try {
+      await _adminsRef.doc(cleanEmail).delete();
+    } on FirebaseException catch (e) {
+      _logFirestoreError(error: e, operationType: 'delete', path: path);
+      throw const CloudOperationException(
+        'تعذّر حذف حساب المشرف من السحابة. تحقق من الإنترنت.',
       );
     }
   }

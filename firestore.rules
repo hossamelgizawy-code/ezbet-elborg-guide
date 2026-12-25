@@ -53,11 +53,19 @@ rules_version = '2';
 //   adminWhatsApp: string (optional, 0..40 chars, digits/plus/spaces/hyphens)
 //   updatedAt: string (<= 64 chars) or timestamp (optional)
 //
+// 5. /admins/{adminEmail} ->
+//   email: string (required, immutable, matches adminEmail, lowercase valid email <= 120 chars)
+//   label: string (required, 0..80 chars; optional note e.g. "إيميل التطبيق" or admin name)
+//   active: bool (required; false pauses access without deleting record)
+//   addedAt: string (required, immutable, 1..64 chars)
+//   updatedAt: string (<= 64 chars) or timestamp (optional)
+//
 // Access Matrix:
-// - /services/{serviceId}: get, list public; create/update/delete verified owner only (isAdmin())
-// - /categories/{categoryId}: get, list public; create/update/delete verified owner only (isAdmin())
-// - /news/{newsId}: get, list public; create/update/delete verified owner only (isAdmin())
-// - /settings/app: get public; list/delete denied; create/update verified owner only (isAdmin())
+// - /services/{serviceId}: get, list public; create/update/delete owner or active listed admin (isAdmin())
+// - /categories/{categoryId}: get, list public; create/update/delete owner or active listed admin (isAdmin())
+// - /news/{newsId}: get, list public; create/update/delete owner or active listed admin (isAdmin())
+// - /settings/app: get public; list/delete denied; create/update Super Owner only (isOwner())
+// - /admins/{adminEmail}: get Super Owner or matching verified own email; list/create/update/delete Super Owner only (isOwner())
 // - All other paths: denied by default.
 
 service cloud.firestore {
@@ -66,12 +74,26 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
+    function hasVerifiedEmail() {
       return isAuthenticated()
         && ('email' in request.auth.token)
         && ('email_verified' in request.auth.token)
-        && request.auth.token.email == 'hossamelgizawy@gmail.com'
+        && request.auth.token.email is string
         && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return hasVerifiedEmail()
+        && request.auth.token.email.lower() == 'hossamelgizawy@gmail.com';
+    }
+
+    function isListedAdmin() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.active == true;
+    }
+
+    function isAdmin() {
+      return isOwner() || (hasVerifiedEmail() && isListedAdmin());
     }
 
     function hasRequiredFields(data, fields) {
@@ -392,6 +414,34 @@ service cloud.firestore {
         && isValidUpdatedAt(data);
     }
 
+    function isValidAdminEntry(data, adminEmail) {
+      return hasRequiredFields(data, [
+          'email',
+          'label',
+          'active',
+          'addedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'email',
+          'label',
+          'active',
+          'addedAt',
+          'updatedAt'
+        ])
+        && data.email is string
+        && data.email == adminEmail
+        && data.email.size() > 0
+        && data.email.size() <= 120
+        && data.email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$')
+        && data.label is string
+        && data.label.size() <= 80
+        && data.active is bool
+        && data.addedAt is string
+        && data.addedAt.size() > 0
+        && data.addedAt.size() <= 64
+        && isValidUpdatedAt(data);
+    }
+
     match /services/{serviceId} {
       allow get, list: if true;
       allow create: if isAdmin() && isValidServiceItem(request.resource.data, serviceId);
@@ -423,9 +473,20 @@ service cloud.firestore {
       allow get: if settingId == 'app';
       allow list: if false;
       allow create, update: if settingId == 'app'
-        && isAdmin()
+        && isOwner()
         && isValidAppSettings(request.resource.data);
       allow delete: if false;
+    }
+
+    match /admins/{adminEmail} {
+      allow get: if isOwner()
+        || (hasVerifiedEmail() && request.auth.token.email.lower() == adminEmail);
+      allow list: if isOwner();
+      allow create: if isOwner() && isValidAdminEntry(request.resource.data, adminEmail);
+      allow update: if isOwner()
+        && isValidAdminEntry(request.resource.data, adminEmail)
+        && areImmutableFieldsUnchanged(['email', 'addedAt']);
+      allow delete: if isOwner();
     }
 
     match /{document=**} {

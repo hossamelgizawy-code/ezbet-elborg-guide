@@ -78,8 +78,10 @@ class _ManageScreenState extends State<ManageScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isAdmin
-                          ? 'مسجّل الدخول بحساب المالك (${c.currentUser?.email ?? AppConfig.ownerEmail}). أي إضافة أو تعديل أو حذف يُنشر فوراً لكل المستخدمين.'
-                          : 'سجّل الدخول بحساب المالك لتفعيل الإضافة والتعديل والحذف المباشر من التطبيق.',
+                          ? (c.isOwnerSignedIn
+                              ? 'مسجّل الدخول بحساب المالك (${c.currentUser?.email ?? AppConfig.ownerEmail}). أي إضافة أو تعديل أو حذف يُنشر فوراً لكل المستخدمين.'
+                              : 'مسجّل الدخول بحساب مشرف معتمد (${c.currentUser?.email ?? ''}). يمكنك إضافة وتعديل وحذف الخدمات والأقسام والأخبار مباشرةً.')
+                          : 'سجّل الدخول بحساب المالك أو أحد المشرفين المعتمدين لتفعيل الإضافة والتعديل والحذف المباشر من التطبيق.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                         height: 1.5,
