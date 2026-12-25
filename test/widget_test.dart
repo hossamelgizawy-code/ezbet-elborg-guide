@@ -147,8 +147,9 @@ void main() {
       expect(map['customCategoryId'], '');
       expect(map['mapUrl'], '');
       expect(map['imageUrl'], '');
+      expect(map['sortOrder'], 0);
       expect(map['updatedAt'], '2026-12-23T12:00:00Z');
-      expect(map.keys.length, 17);
+      expect(map.keys.length, 18);
     });
 
     testWidgets(
@@ -320,6 +321,48 @@ void main() {
       expect(payload['adminPhone'], '01099887766');
       expect(payload['adminWhatsApp'], '201099887766');
       expect(payload.keys.length, 6);
+    });
+
+    test('compareServiceItems ranks explicit sortOrder first then featured then name', () {
+      const regularA = ServiceItem(
+        id: 'a',
+        name: 'أمل',
+        category: ServiceCategory.doctors,
+        subcategory: 'باطنة',
+        phone: '01000000001',
+        area: 'عزبة البرج',
+      );
+      const featuredNoOrder = ServiceItem(
+        id: 'b',
+        name: 'يوسف',
+        category: ServiceCategory.doctors,
+        subcategory: 'باطنة',
+        phone: '01000000002',
+        area: 'عزبة البرج',
+        featured: true,
+      );
+      const pinnedSecond = ServiceItem(
+        id: 'c',
+        name: 'كريم',
+        category: ServiceCategory.doctors,
+        subcategory: 'باطنة',
+        phone: '01000000003',
+        area: 'عزبة البرج',
+        sortOrder: 2,
+      );
+      const pinnedFirst = ServiceItem(
+        id: 'd',
+        name: 'وليد',
+        category: ServiceCategory.doctors,
+        subcategory: 'باطنة',
+        phone: '01000000004',
+        area: 'عزبة البرج',
+        sortOrder: 1,
+      );
+
+      final list = [regularA, featuredNoOrder, pinnedSecond, pinnedFirst]
+        ..sort(compareServiceItems);
+      expect(list.map((e) => e.id).toList(), ['d', 'c', 'b', 'a']);
     });
   });
 }

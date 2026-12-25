@@ -397,6 +397,7 @@ class ServiceItem {
     this.is24h = false,
     this.verified = false,
     this.featured = false,
+    this.sortOrder = 0,
     this.imageUrl = '',
     this.isCustom = false,
     this.isSynced = false,
@@ -417,6 +418,11 @@ class ServiceItem {
   final bool is24h;
   final bool verified;
   final bool featured;
+
+  /// Display priority inside categories and search results.
+  /// `1` appears first, `2` second, etc. `0` means default order
+  /// (after prioritized items, with `featured` ranked ahead of regular items).
+  final int sortOrder;
   final String imageUrl;
   final bool isCustom;
   final bool isSynced;
@@ -476,6 +482,7 @@ class ServiceItem {
       is24h: _parseBool(json['is24h']),
       verified: _parseBool(json['verified']),
       featured: _parseBool(json['featured']),
+      sortOrder: _parseSortOrder(json['sortOrder']),
       imageUrl: (json['imageUrl'] ?? '').toString().trim(),
       isCustom: _parseBool(json['isCustom']),
       isSynced: _parseBool(json['isSynced']),
@@ -498,6 +505,7 @@ class ServiceItem {
     'is24h': is24h,
     'verified': verified,
     'featured': featured,
+    'sortOrder': sortOrder,
     'imageUrl': imageUrl,
     'isCustom': isCustom,
     'isSynced': isSynced,
@@ -521,6 +529,7 @@ class ServiceItem {
     'is24h': is24h,
     'verified': verified,
     'featured': featured,
+    'sortOrder': sortOrder,
     'imageUrl': imageUrl,
     'updatedAt':
         updatedAtIso ?? DateTime.now().toUtc().toIso8601String(),
@@ -542,6 +551,7 @@ class ServiceItem {
     bool? is24h,
     bool? verified,
     bool? featured,
+    int? sortOrder,
     String? imageUrl,
     bool? isCustom,
     bool? isSynced,
@@ -562,6 +572,7 @@ class ServiceItem {
       is24h: is24h ?? this.is24h,
       verified: verified ?? this.verified,
       featured: featured ?? this.featured,
+      sortOrder: sortOrder ?? this.sortOrder,
       imageUrl: imageUrl ?? this.imageUrl,
       isCustom: isCustom ?? this.isCustom,
       isSynced: isSynced ?? this.isSynced,
@@ -696,4 +707,31 @@ List<ServiceItem> parseServicesCsv(String rawCsv) {
     );
   }
   return items;
+}
+
+int _parseSortOrder(dynamic value) {
+  if (value is int) return value.clamp(0, 9999);
+  if (value is num) return value.toInt().clamp(0, 9999);
+  if (value is String) {
+    final parsed = int.tryParse(value.trim());
+    if (parsed != null) return parsed.clamp(0, 9999);
+  }
+  return 0;
+}
+
+/// Combined ranking comparator for categories, search results, and featured items:
+/// 1. Explicit positive `sortOrder` (`1`, `2`, `3`...) always comes first ascending.
+/// 2. Items with `featured == true` rank ahead of non-featured items on ties / `0`.
+/// 3. Remaining ties sort alphabetically by Arabic name.
+int compareServiceItems(ServiceItem a, ServiceItem b) {
+  final aHasOrder = a.sortOrder > 0;
+  final bHasOrder = b.sortOrder > 0;
+  if (aHasOrder && bHasOrder) {
+    final byOrder = a.sortOrder.compareTo(b.sortOrder);
+    if (byOrder != 0) return byOrder;
+  } else if (aHasOrder != bHasOrder) {
+    return aHasOrder ? -1 : 1;
+  }
+  if (a.featured != b.featured) return a.featured ? -1 : 1;
+  return a.name.compareTo(b.name);
 }

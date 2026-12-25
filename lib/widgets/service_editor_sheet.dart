@@ -98,6 +98,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
   late final TextEditingController _areaCtrl;
   late final TextEditingController _hoursCtrl;
   late final TextEditingController _notesCtrl;
+  late final TextEditingController _sortOrderCtrl;
 
   late ServiceCategory _category;
   late String _customCategoryId;
@@ -123,6 +124,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
     _areaCtrl = TextEditingController(text: e?.area ?? '');
     _hoursCtrl = TextEditingController(text: e?.hours ?? '');
     _notesCtrl = TextEditingController(text: e?.notes ?? '');
+    _sortOrderCtrl = TextEditingController(text: '${e?.sortOrder ?? 0}');
     _category =
         e?.category ?? widget.controller.selectedCategory ?? ServiceCategory.doctors;
     _customCategoryId =
@@ -145,6 +147,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
     _areaCtrl.dispose();
     _hoursCtrl.dispose();
     _notesCtrl.dispose();
+    _sortOrderCtrl.dispose();
     super.dispose();
   }
 
@@ -158,6 +161,8 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
     final id = widget.existing?.id ??
         'srv-${DateTime.now().millisecondsSinceEpoch}';
     final hoursText = _hoursCtrl.text.trim();
+    final sortOrder =
+        (int.tryParse(_sortOrderCtrl.text.trim()) ?? 0).clamp(0, 9999);
     final item = ServiceItem(
       id: id,
       name: _nameCtrl.text.trim(),
@@ -174,6 +179,7 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
       is24h: _is24h,
       verified: _verified,
       featured: _featured,
+      sortOrder: sortOrder,
       imageUrl: _imageUrl,
       isSynced: true,
     );
@@ -444,10 +450,63 @@ class _ServiceEditorContentState extends State<_ServiceEditorContent> {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('عرض ضمن المميزين بالرئيسية'),
+                  title: const Text('عرض ضمن المميزين وأعلى الفئة'),
+                  subtitle: const Text(
+                    'المميز يتقدّم على غير المميز تلقائياً لو بدون رقم ترتيب',
+                  ),
                   value: _featured,
                   onChanged: (v) => setState(() => _featured = v),
                 ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _sortOrderCtrl,
+                  keyboardType: TextInputType.number,
+                  textDirection: TextDirection.ltr,
+                  decoration: const InputDecoration(
+                    labelText: 'ترتيب الظهور داخل الفئة (أولوية)',
+                    hintText: '0 تلقائي • 1 الأول • 2 الثاني • 3 الثالث',
+                    helperText:
+                        'الرقم الأصغر (1 ثم 2 ثم 3) يظهر أولاً فوق الجميع — اتركه 0 للترتيب العادي',
+                    prefixIcon: Icon(Icons.vertical_align_top_rounded),
+                  ),
+                  validator: (v) {
+                    final raw = (v ?? '').trim();
+                    if (raw.isEmpty) return null;
+                    final n = int.tryParse(raw);
+                    if (n == null || n < 0 || n > 9999) {
+                      return 'اكتب رقماً صحيحاً بين 0 و 9999';
+                    }
+                    return null;
+                  },
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final entry in const [
+                      (0, 'تلقائي (0)'),
+                      (1, 'الأول #1'),
+                      (2, 'الثاني #2'),
+                      (3, 'الثالث #3'),
+                    ])
+                      ChoiceChip(
+                        label: Text(
+                          entry.$2,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        selected: (int.tryParse(_sortOrderCtrl.text.trim()) ??
+                                0) ==
+                            entry.$1,
+                        onSelected: (_) => setState(
+                          () => _sortOrderCtrl.text = '${entry.$1}',
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 TextFormField(
                   controller: _notesCtrl,
                   maxLines: 2,

@@ -75,12 +75,16 @@ class ServiceCard extends StatelessWidget {
                             children: [
                               Icon(catIcon, size: 13, color: catColor),
                               const SizedBox(width: 4),
-                              Text(
-                                catTitle,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: catColor,
+                              Flexible(
+                                child: Text(
+                                  catTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: catColor,
+                                  ),
                                 ),
                               ),
                             ],
@@ -109,6 +113,11 @@ class ServiceCard extends StatelessWidget {
                           _StatusChip(
                             label: 'تجريبي',
                             color: scheme.onSurfaceVariant,
+                          ),
+                        if (onEdit != null && item.sortOrder > 0)
+                          _StatusChip(
+                            label: 'ترتيب #${item.sortOrder}',
+                            color: const Color(0xFFD97706),
                           ),
                         if (item.verified)
                           Icon(

@@ -241,10 +241,13 @@ class DirectoryController extends ChangeNotifier {
       .take(6)
       .toList();
 
-  List<ServiceItem> get featuredItems => zoneItems
-      .where((i) => i.featured || i.isCustom)
-      .take(6)
-      .toList();
+  List<ServiceItem> get featuredItems {
+    final list = zoneItems
+        .where((i) => i.sortOrder > 0 || i.featured || i.isCustom)
+        .toList()
+      ..sort(compareServiceItems);
+    return list.take(6).toList();
+  }
 
   List<ServiceItem> get favoriteItems =>
       allItems.where((i) => _favoriteIds.contains(i.id)).toList();
@@ -313,7 +316,8 @@ class DirectoryController extends ChangeNotifier {
         return haystack.contains(q);
       }
       return true;
-    }).toList();
+    }).toList()
+      ..sort(compareServiceItems);
   }
 
   Future<void> init({String? overrideAssetJson}) async {

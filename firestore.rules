@@ -17,6 +17,7 @@ rules_version = '2';
 //   is24h: bool (required)
 //   verified: bool (required)
 //   featured: bool (required)
+//   sortOrder: int (optional, 0..9999; 1..N pinned priority order, 0 = auto)
 //   imageUrl: string (optional; empty, https:// <= 2048 chars, or compressed base64 jpeg/png/webp <= 120000 chars)
 //   updatedAt: string (<= 64 chars) or timestamp (optional)
 //
@@ -184,6 +185,15 @@ service cloud.firestore {
         || (data.customCategoryId is string && data.customCategoryId.size() <= 80);
     }
 
+    function isValidSortOrder(data) {
+      return !('sortOrder' in data)
+        || (
+          data.sortOrder is int
+          && data.sortOrder >= 0
+          && data.sortOrder <= 9999
+        );
+    }
+
     function isValidServiceItem(data, serviceId) {
       return hasRequiredFields(data, [
           'id',
@@ -216,6 +226,7 @@ service cloud.firestore {
           'is24h',
           'verified',
           'featured',
+          'sortOrder',
           'imageUrl',
           'updatedAt'
         ])
@@ -245,6 +256,7 @@ service cloud.firestore {
         && data.is24h is bool
         && data.verified is bool
         && data.featured is bool
+        && isValidSortOrder(data)
         && isValidImageUrl(data)
         && isValidUpdatedAt(data);
     }
